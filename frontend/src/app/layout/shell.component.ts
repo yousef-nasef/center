@@ -1,0 +1,512 @@
+import { Component, OnInit, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AuthService } from '../core/services/auth.service';
+import { ModalComponent } from '../shared/components/modal/modal.component';
+
+interface NavItem {
+  label: string;
+  route: string;
+  icon: string;
+  permission?: string;
+  exact?: boolean;
+  badge?: string;
+}
+
+interface NavGroup {
+  code: string;
+  title: string;
+  items: NavItem[];
+}
+
+@Component({
+  selector: 'app-shell',
+  standalone: true,
+  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive, ModalComponent],
+  template: `
+    <div class="cl-layout" [class.sidebar-collapsed]="collapsed">
+      <!-- Sidebar -->
+      <aside class="cl-sidebar no-print">
+        <div class="cl-sidebar-header">
+          <div class="d-flex align-items-center gap-2 overflow-hidden">
+            <div class="cl-logo-icon">
+              <i class="bi bi-mortarboard-fill"></i>
+            </div>
+            @if (!collapsed) {
+              <div class="text-truncate">
+                <div class="fw-bold text-white lh-sm">CenterLogeen</div>
+                <div class="small text-secondary" style="font-size: 0.72rem">إدارة السنتر التعليمي</div>
+              </div>
+            }
+          </div>
+          <button
+            type="button"
+            class="btn btn-sm btn-link text-light p-1"
+            (click)="collapsed = !collapsed"
+            [title]="collapsed ? 'توسيع القائمة' : 'طي القائمة'"
+          >
+            <i class="bi" [ngClass]="collapsed ? 'bi-chevron-double-left' : 'bi-chevron-double-right'"></i>
+          </button>
+        </div>
+
+        <nav class="cl-sidebar-nav">
+          <!-- Dashboard Link -->
+          <a
+            routerLink="/"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }"
+            class="cl-nav-link mb-2"
+            [title]="collapsed ? 'لوحة التحكم' : ''"
+          >
+            <i class="bi bi-speedometer2"></i>
+            @if (!collapsed) {
+              <span>لوحة التحكم</span>
+            }
+          </a>
+
+          <!-- Grouped Modules M1 - M9 -->
+          @for (group of visibleGroups; track group.code) {
+            <div class="cl-nav-group">
+              @if (!collapsed) {
+                <button
+                  type="button"
+                  class="cl-group-header"
+                  (click)="toggleGroup(group.code)"
+                >
+                  <span>
+                    <span class="cl-group-code">{{ group.code }}</span>
+                    {{ group.title }}
+                  </span>
+                  <i
+                    class="bi small"
+                    [ngClass]="openGroups[group.code] ? 'bi-chevron-up' : 'bi-chevron-down'"
+                  ></i>
+                </button>
+              }
+
+              @if (collapsed || openGroups[group.code]) {
+                <div class="cl-group-items">
+                  @for (item of group.items; track item.route) {
+                    <a
+                      [routerLink]="item.route"
+                      routerLinkActive="active"
+                      [routerLinkActiveOptions]="{ exact: !!item.exact }"
+                      class="cl-nav-link"
+                      [title]="collapsed ? item.label : ''"
+                    >
+                      <i class="bi" [ngClass]="item.icon"></i>
+                      @if (!collapsed) {
+                        <span class="flex-grow-1 text-truncate">{{ item.label }}</span>
+                        @if (item.badge) {
+                          <span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size: 0.65rem">
+                            {{ item.badge }}
+                          </span>
+                        }
+                      }
+                    </a>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </nav>
+      </aside>
+
+      <!-- Main Column -->
+      <div class="cl-main-wrapper">
+        <!-- Topbar -->
+        <header class="cl-topbar no-print">
+          <div class="d-flex align-items-center gap-3">
+            <button
+              type="button"
+              class="btn btn-light btn-sm border d-lg-none"
+              (click)="collapsed = !collapsed"
+            >
+              <i class="bi bi-list fs-5"></i>
+            </button>
+
+            <div class="d-flex align-items-center gap-2">
+              <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill fw-semibold">
+                <i class="bi bi-building ms-1"></i>
+                {{ auth.branchName() }}
+              </span>
+            </div>
+          </div>
+
+          <div class="d-flex align-items-center gap-2">
+            <!-- Operating Guide FAQ Button -->
+            <button
+              type="button"
+              class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1"
+              (click)="faqOpen = true"
+            >
+              <i class="bi bi-question-circle"></i>
+              <span class="d-none d-sm-inline">دليل التشغيل</span>
+            </button>
+
+            <!-- User Info -->
+            <div class="d-flex align-items-center gap-2 px-2 py-1 rounded-3 bg-light border">
+              <div class="cl-avatar">
+                {{ (auth.user()?.name || 'م').charAt(0) }}
+              </div>
+              <div class="d-none d-md-block lh-sm">
+                <div class="fw-bold small">{{ auth.user()?.name || 'مستخدم' }}</div>
+                <div class="text-muted" style="font-size: 0.72rem">
+                  {{ auth.user()?.role?.name || 'صلاحية النظام' }}
+                </div>
+              </div>
+            </div>
+
+            <!-- Logout -->
+            <button
+              type="button"
+              class="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-1"
+              (click)="auth.logout()"
+              title="تسجيل الخروج"
+            >
+              <i class="bi bi-box-arrow-right"></i>
+              <span class="d-none d-sm-inline">خروج</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Page Outlet -->
+        <main class="cl-main-content">
+          <router-outlet></router-outlet>
+        </main>
+      </div>
+    </div>
+
+    <!-- Operating Guide FAQ Modal -->
+    <app-modal
+      [isOpen]="faqOpen"
+      title="دليل التشغيل السريع — الأسئلة الشائعة"
+      icon="bi-book-half text-primary"
+      size="lg"
+      (close)="faqOpen = false"
+    >
+      <div class="accordion" id="faqAccordion">
+        @for (faq of faqItems; track faq.id; let i = $index) {
+          <div class="accordion-item border rounded-3 mb-2 overflow-hidden">
+            <h2 class="accordion-header">
+              <button
+                class="accordion-button fw-bold"
+                [class.collapsed]="activeFaq !== i"
+                type="button"
+                (click)="activeFaq = activeFaq === i ? -1 : i"
+              >
+                <span class="badge bg-primary ms-2">{{ i + 1 }}</span>
+                {{ faq.q }}
+              </button>
+            </h2>
+            @if (activeFaq === i) {
+              <div class="accordion-collapse collapse show">
+                <div class="accordion-body text-muted small lh-lg">
+                  {{ faq.a }}
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <div modal-footer>
+        <button type="button" class="btn btn-primary" (click)="faqOpen = false">فهمت، إغلاق</button>
+      </div>
+    </app-modal>
+  `,
+  styles: [
+    `
+      .cl-layout {
+        display: flex;
+        min-height: 100vh;
+      }
+
+      .cl-sidebar {
+        width: 270px;
+        min-width: 270px;
+        background: var(--cl-sidebar-bg);
+        color: var(--cl-sidebar-text);
+        display: flex;
+        flex-direction: column;
+        transition: width 0.2s ease, min-width 0.2s ease;
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto;
+        z-index: 1020;
+      }
+
+      .cl-layout.sidebar-collapsed .cl-sidebar {
+        width: 72px;
+        min-width: 72px;
+      }
+
+      .cl-sidebar-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 14px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .cl-logo-icon {
+        width: 38px;
+        height: 38px;
+        min-width: 38px;
+        border-radius: 10px;
+        background: #2563eb;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.15rem;
+      }
+
+      .cl-sidebar-nav {
+        padding: 12px 10px 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .cl-nav-group {
+        margin-bottom: 4px;
+      }
+
+      .cl-group-header {
+        width: 100%;
+        background: transparent;
+        border: none;
+        color: #94a3b8;
+        font-size: 0.78rem;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 10px 6px;
+        cursor: pointer;
+      }
+
+      .cl-group-header:hover {
+        color: #fff;
+      }
+
+      .cl-group-code {
+        display: inline-block;
+        background: rgba(59, 130, 246, 0.18);
+        color: #93c5fd;
+        border-radius: 6px;
+        padding: 1px 6px;
+        margin-left: 6px;
+        font-size: 0.7rem;
+      }
+
+      .cl-group-items {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .cl-nav-link {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 12px;
+        border-radius: 10px;
+        color: #cbd5e1;
+        text-decoration: none;
+        font-size: 0.88rem;
+        font-weight: 600;
+        transition: background 0.15s ease, color 0.15s ease;
+      }
+
+      .cl-nav-link:hover {
+        background: var(--cl-sidebar-hover);
+        color: #fff;
+      }
+
+      .cl-nav-link.active {
+        background: #2563eb;
+        color: #fff;
+      }
+
+      .cl-nav-link i {
+        font-size: 1.05rem;
+        width: 20px;
+        text-align: center;
+      }
+
+      .cl-main-wrapper {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .cl-topbar {
+        height: 64px;
+        background: #fff;
+        border-bottom: 1px solid var(--cl-border);
+        padding: 0 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        position: sticky;
+        top: 0;
+        z-index: 1010;
+      }
+
+      .cl-avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: #2563eb;
+        color: #fff;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.85rem;
+      }
+
+      .cl-main-content {
+        padding: 22px;
+        flex: 1;
+      }
+    `
+  ]
+})
+export class ShellComponent implements OnInit {
+  readonly auth = inject(AuthService);
+
+  collapsed = false;
+  faqOpen = false;
+  activeFaq = 0;
+
+  openGroups: Record<string, boolean> = {
+    M1: true,
+    M2: false,
+    M3: false,
+    M4: false,
+    M5: false,
+    M6: false,
+    M7: false,
+    M8: false,
+    M9: false
+  };
+
+  readonly navGroups: NavGroup[] = [
+    {
+      code: 'M1',
+      title: 'التأسيس والإعدادات',
+      items: [
+        { label: 'بيانات السنتر', route: '/setup/company', icon: 'bi-building-gear', permission: 'setup.company.view' },
+        { label: 'القاعات', route: '/setup/halls', icon: 'bi-door-open', permission: 'setup.halls.view' },
+        { label: 'حجوزات القاعات', route: '/setup/hall-bookings', icon: 'bi-calendar2-check', permission: 'setup.hall_bookings.view' }
+      ]
+    },
+    {
+      code: 'M2',
+      title: 'الهيكل الأكاديمي',
+      items: [
+        { label: 'المراحل والصفوف والمواد', route: '/academic', icon: 'bi-diagram-3', permission: 'academic.view' }
+      ]
+    },
+    {
+      code: 'M3',
+      title: 'المدرسون والمجموعات',
+      items: [
+        { label: 'المدرسون والمجموعات', route: '/teachers-groups', icon: 'bi-person-workspace', permission: 'teachers.view' }
+      ]
+    },
+    {
+      code: 'M4',
+      title: 'شؤون الطلاب',
+      items: [
+        { label: 'سجل الطلاب', route: '/students', icon: 'bi-people', permission: 'students.view' }
+      ]
+    },
+    {
+      code: 'M5',
+      title: 'الحضور والغياب',
+      items: [
+        { label: 'تسجيل الحضور', route: '/attendance', icon: 'bi-qr-code-scan', permission: 'attendance.view' }
+      ]
+    },
+    {
+      code: 'M6',
+      title: 'الامتحانات والدرجات',
+      items: [
+        { label: 'الامتحانات والدرجات', route: '/academic', icon: 'bi-journal-check', permission: 'exams.view', badge: 'قريباً' }
+      ]
+    },
+    {
+      code: 'M7',
+      title: 'المالية والخزينة',
+      items: [
+        { label: 'الخزائن والحركات المالية', route: '/finance', icon: 'bi-cash-coin', permission: 'finance.view' }
+      ]
+    },
+    {
+      code: 'M8',
+      title: 'الإشعارات والرسائل',
+      items: [
+        { label: 'التواصل والواتساب', route: '/students', icon: 'bi-chat-dots', permission: 'notifications.view', badge: 'قريباً' }
+      ]
+    },
+    {
+      code: 'M9',
+      title: 'التقارير والإحصائيات',
+      items: [
+        { label: 'التقارير العامة', route: '/finance', icon: 'bi-bar-chart-line', permission: 'reports.view', badge: 'قريباً' }
+      ]
+    }
+  ];
+
+  readonly faqItems = [
+    {
+      id: 1,
+      q: 'كيف أبدأ تهيئة السنتر لأول مرة؟',
+      a: 'ابدأ من قسم التأسيس (M1): ادخل إلى "بيانات السنتر" لرفع الشعار وإدخال الاسم والهاتف والعنوان ونمط طباعة الإيصال (80mm افتراضياً)، ثم أضف القاعات وتكلفتها من شاشة "القاعات".'
+    },
+    {
+      id: 2,
+      q: 'كيف أسجل حجز قاعة وأطبع سجل الحجوزات؟',
+      a: 'من شاشة "حجوزات القاعات"، اختر القاعة والتاريخ ووقت البداية والنهاية (مع إمكانية ربط المدرس والمجموعة)، وسيتم احتساب التكلفة الافتراضية تلقائياً. يمكنك طباعة السجل بالكامل بزر "طباعة السجل".'
+    },
+    {
+      id: 3,
+      q: 'كيف تعمل الحركات النقدية في لوحة التحكم؟',
+      a: 'يعتمد النظام على دفتر نقدي موحد (CashMovement) كمصدر وحيد للحقيقة؛ كل إيراد أو مصروف يُسجل في الدفتر ينعكس فوراً على بطاقات "إيرادات اليوم" و"مصروفات اليوم" في لوحة التحكم.'
+    },
+    {
+      id: 4,
+      q: 'كيف أتحكم في صلاحيات الموظفين؟',
+      a: 'كل مستخدم مرتبط بدور (Role) وفرع (Branch). تظهر في القائمة الجانبية والبطاقات السريعة فقط الشاشات المصرح بها للمستخدم.'
+    }
+  ];
+
+  ngOnInit(): void {
+    if (this.auth.isAuthenticated()) {
+      this.auth.fetchMe().subscribe({
+        error: () => {
+          // Handled by jwtInterceptor on 401
+        }
+      });
+    }
+  }
+
+  get visibleGroups(): NavGroup[] {
+    return this.navGroups
+      .map((g) => ({
+        ...g,
+        items: g.items.filter((item) => this.auth.hasPermission(item.permission))
+      }))
+      .filter((g) => g.items.length > 0);
+  }
+
+  toggleGroup(code: string): void {
+    this.openGroups[code] = !this.openGroups[code];
+  }
+}
