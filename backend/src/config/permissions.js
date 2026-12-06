@@ -43,20 +43,26 @@ const PERMISSIONS = [
   { key: 'attendance.view', label: 'عرض الحضور والغياب', module: 'M5' },
   { key: 'attendance.manage', label: 'تسجيل الحضور والغياب', module: 'M5' },
 
-  // M6 - Exams & Grades
-  { key: 'exams.view', label: 'عرض الامتحانات والدرجات', module: 'M6' },
-  { key: 'exams.manage', label: 'إدارة الامتحانات والدرجات', module: 'M6' },
+  // M6 - Finance & Accounting
+  { key: 'finance.view', label: 'عرض المالية والخزائن', module: 'M6' },
+  { key: 'finance.manage', label: 'إدارة الإيرادات والمصروفات', module: 'M6' },
 
-  // M7 - Finance & Accounting
-  { key: 'finance.view', label: 'عرض المالية والخزائن', module: 'M7' },
-  { key: 'finance.manage', label: 'إدارة الإيرادات والمصروفات', module: 'M7' },
+  // M7 - Assets & Suppliers
+  { key: 'assets.view', label: 'عرض الأصول والموردين', module: 'M7' },
+  { key: 'assets.manage', label: 'إدارة الأصول والموردين والأقساط', module: 'M7' },
 
-  // M8 - Communications & Notifications
-  { key: 'notifications.view', label: 'عرض الإشعارات والرسائل', module: 'M8' },
-  { key: 'notifications.manage', label: 'إرسال الإشعارات والرسائل', module: 'M8' },
+  // M8 - Staff & Payroll
+  { key: 'staff.view', label: 'عرض الموظفين والرواتب', module: 'M8' },
+  { key: 'staff.manage', label: 'إدارة الموظفين والحضور والرواتب', module: 'M8' },
 
-  // M9 - Reports
-  { key: 'reports.view', label: 'عرض التقارير والإحصائيات', module: 'M9' }
+  // M9 - Exams & Grades
+  { key: 'exams.view', label: 'عرض الامتحانات والدرجات', module: 'M9' },
+  { key: 'exams.manage', label: 'إدارة الامتحانات والدرجات', module: 'M9' },
+
+  // Communications & Reports
+  { key: 'notifications.view', label: 'عرض الإشعارات والرسائل', module: 'M10' },
+  { key: 'notifications.manage', label: 'إرسال الإشعارات والرسائل', module: 'M10' },
+  { key: 'reports.view', label: 'عرض التقارير والإحصائيات', module: 'M10' }
 ];
 
 const ALL_PERMISSION_KEYS = PERMISSIONS.map((p) => p.key);

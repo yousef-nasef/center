@@ -33,6 +33,13 @@ require('./models/ExpenseType');
 require('./models/Expense');
 require('./models/IncomeType');
 require('./models/Income');
+require('./models/Supplier');
+require('./models/Asset');
+require('./models/AssetInstallment');
+require('./models/EmployeeAttendance');
+require('./models/SalaryPayment');
+require('./models/Exam');
+require('./models/Grade');
 
 const authRoutes = require('./routes/auth');
 const usersRoutes = require('./routes/users');
@@ -46,6 +53,9 @@ const teachersRoutes = require('./routes/teachers');
 const groupsRoutes = require('./routes/groups');
 const scheduleSlotsRoutes = require('./routes/scheduleSlots');
 const financeRoutes = require('./routes/finance');
+const assetsRoutes = require('./routes/assets');
+const staffRoutes = require('./routes/staff');
+const examsRoutes = require('./routes/exams');
 
 // Legacy/existing scaffolding routes kept mounted for forward compatibility
 const centerRoutes = require('./routes/center');
@@ -103,6 +113,15 @@ app.use('/api/attendance', attendanceRoutes);
 
 // M6: Finance & Safes
 app.use('/api/finance', financeRoutes);
+
+// M7: Assets & Suppliers
+app.use('/api/assets', assetsRoutes);
+
+// M8: Staff & Payroll
+app.use('/api/staff', staffRoutes);
+
+// M9: Exams & Grades
+app.use('/api/exams', examsRoutes);
 
 // Existing scaffolding routes
 app.use('/api/center', centerRoutes);

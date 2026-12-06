@@ -20,6 +20,15 @@ import { SafesTransfersComponent } from './pages/finance/safes-transfers/safes-t
 import { CourseFeesComponent } from './pages/finance/course-fees/course-fees.component';
 import { InstallmentsReturnsComponent } from './pages/finance/installments-returns/installments-returns.component';
 import { ExpensesIncomesComponent } from './pages/finance/expenses-incomes/expenses-incomes.component';
+import { SuppliersComponent } from './pages/assets/suppliers/suppliers.component';
+import { AssetsListComponent } from './pages/assets/assets-list/assets-list.component';
+import { AssetInstallmentsComponent } from './pages/assets/asset-installments/asset-installments.component';
+import { EmployeesListComponent } from './pages/staff/employees-list/employees-list.component';
+import { StaffAttendanceComponent } from './pages/staff/staff-attendance/staff-attendance.component';
+import { SalariesComponent } from './pages/staff/salaries/salaries.component';
+import { ExamsListComponent } from './pages/exams/exams-list/exams-list.component';
+import { GradeEntryComponent } from './pages/exams/grade-entry/grade-entry.component';
+import { StudentChartComponent } from './pages/exams/student-chart/student-chart.component';
 import { CenterComponent } from './pages/center/center.component';
 import { AcademicComponent } from './pages/academic/academic.component';
 import { TeachersGroupsComponent } from './pages/teachers-groups/teachers-groups.component';
@@ -133,6 +142,57 @@ export const routes: Routes = [
         data: { permission: 'finance.view' }
       },
       { path: 'finance', redirectTo: 'finance/safes', pathMatch: 'full' },
+      // M7: Assets & Suppliers
+      {
+        path: 'assets/suppliers',
+        component: SuppliersComponent,
+        data: { permission: ['assets.view', 'finance.view'] }
+      },
+      {
+        path: 'assets/list',
+        component: AssetsListComponent,
+        data: { permission: ['assets.view', 'finance.view'] }
+      },
+      {
+        path: 'assets/installments',
+        component: AssetInstallmentsComponent,
+        data: { permission: ['assets.view', 'finance.view'] }
+      },
+      { path: 'assets', redirectTo: 'assets/list', pathMatch: 'full' },
+      // M8: Staff & Payroll
+      {
+        path: 'staff/employees',
+        component: EmployeesListComponent,
+        data: { permission: ['staff.view', 'teachers.view'] }
+      },
+      {
+        path: 'staff/attendance',
+        component: StaffAttendanceComponent,
+        data: { permission: ['staff.view', 'teachers.view'] }
+      },
+      {
+        path: 'staff/salaries',
+        component: SalariesComponent,
+        data: { permission: ['staff.view', 'finance.view'] }
+      },
+      { path: 'staff', redirectTo: 'staff/employees', pathMatch: 'full' },
+      // M9: Exams & Grades
+      {
+        path: 'exams/list',
+        component: ExamsListComponent,
+        data: { permission: 'exams.view' }
+      },
+      {
+        path: 'exams/grades',
+        component: GradeEntryComponent,
+        data: { permission: 'exams.view' }
+      },
+      {
+        path: 'exams/chart',
+        component: StudentChartComponent,
+        data: { permission: 'exams.view' }
+      },
+      { path: 'exams', redirectTo: 'exams/list', pathMatch: 'full' },
       // Legacy scaffolding routes
       { path: 'center', component: CenterComponent },
       { path: 'academic', component: AcademicComponent },

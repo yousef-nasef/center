@@ -389,11 +389,10 @@ export class ShellComponent implements OnInit {
     M2: true,
     M3: true,
     M4: true,
-    M5: false,
     M6: true,
-    M7: false,
-    M8: false,
-    M9: false
+    M7: true,
+    M8: true,
+    M9: true
   };
 
   readonly navGroups: NavGroup[] = [
@@ -436,13 +435,6 @@ export class ShellComponent implements OnInit {
       ]
     },
     {
-      code: 'M5',
-      title: 'الامتحانات والدرجات',
-      items: [
-        { label: 'الامتحانات والدرجات', route: '/academic', icon: 'bi-journal-check', permission: 'exams.view', badge: 'قريباً' }
-      ]
-    },
-    {
       code: 'M6',
       title: 'المالية والخزائن',
       items: [
@@ -453,17 +445,30 @@ export class ShellComponent implements OnInit {
       ]
     },
     {
-      code: 'M8',
-      title: 'الإشعارات والرسائل',
+      code: 'M7',
+      title: 'الأصول والموردون',
       items: [
-        { label: 'التواصل والواتساب', route: '/students', icon: 'bi-chat-dots', permission: 'notifications.view', badge: 'قريباً' }
+        { label: 'الموردون', route: '/assets/suppliers', icon: 'bi-truck', permission: 'assets.view' },
+        { label: 'الأصول والمشتريات', route: '/assets/list', icon: 'bi-pc-display', permission: 'assets.view' },
+        { label: 'أقساط الأصول', route: '/assets/installments', icon: 'bi-calendar-check', permission: 'assets.view' }
+      ]
+    },
+    {
+      code: 'M8',
+      title: 'الموظفون والرواتب',
+      items: [
+        { label: 'سجل الموظفين', route: '/staff/employees', icon: 'bi-person-badge', permission: 'staff.view' },
+        { label: 'حضور وانصراف الموظفين', route: '/staff/attendance', icon: 'bi-clock-history', permission: 'staff.view' },
+        { label: 'الرواتب الشهرية', route: '/staff/salaries', icon: 'bi-wallet2', permission: 'staff.view' }
       ]
     },
     {
       code: 'M9',
-      title: 'التقارير والإحصائيات',
+      title: 'الامتحانات والدرجات',
       items: [
-        { label: 'التقارير العامة', route: '/finance', icon: 'bi-bar-chart-line', permission: 'reports.view', badge: 'قريباً' }
+        { label: 'الامتحانات', route: '/exams/list', icon: 'bi-journal-check', permission: 'exams.view' },
+        { label: 'رصد الدرجات', route: '/exams/grades', icon: 'bi-pencil-square', permission: 'exams.view' },
+        { label: 'مخطط تطور الطالب', route: '/exams/chart', icon: 'bi-graph-up-arrow', permission: 'exams.view' }
       ]
     }
   ];
