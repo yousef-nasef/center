@@ -8,7 +8,7 @@ interface NavItem {
   label: string;
   route: string;
   icon: string;
-  permission?: string;
+  permission?: string | string[];
   exact?: boolean;
   badge?: string;
 }
@@ -423,9 +423,9 @@ export class ShellComponent implements OnInit {
       title: 'المدرسون والمجموعات',
       items: [
         { label: 'المدرسون والوظائف', route: '/teachers', icon: 'bi-person-workspace', permission: 'teachers.view', exact: true },
-        { label: 'المجموعات الدراسية', route: '/teachers/groups', icon: 'bi-collection', permission: 'teachers.view' },
-        { label: 'الجدول الأسبوعي', route: '/teachers/schedule', icon: 'bi-calendar3-week', permission: 'teachers.view' },
-        { label: 'مستحقات المدرسين', route: '/teachers/dues', icon: 'bi-calculator', permission: 'teachers.view' }
+        { label: 'المجموعات الدراسية', route: '/teachers/groups', icon: 'bi-collection', permission: ['groups.view', 'teachers.view'] },
+        { label: 'الجدول الأسبوعي', route: '/teachers/schedule', icon: 'bi-calendar3-week', permission: ['groups.view', 'teachers.view'] },
+        { label: 'مستحقات المدرسين', route: '/teachers/dues', icon: 'bi-calculator', permission: ['teachers.view', 'finance.view'] }
       ]
     },
     {
@@ -459,18 +459,18 @@ export class ShellComponent implements OnInit {
       code: 'M7',
       title: 'الأصول والموردون',
       items: [
-        { label: 'الموردون', route: '/assets/suppliers', icon: 'bi-truck', permission: 'assets.view' },
-        { label: 'الأصول والمشتريات', route: '/assets/list', icon: 'bi-pc-display', permission: 'assets.view' },
-        { label: 'أقساط الأصول', route: '/assets/installments', icon: 'bi-calendar-check', permission: 'assets.view' }
+        { label: 'الموردون', route: '/assets/suppliers', icon: 'bi-truck', permission: ['assets.view', 'finance.view'] },
+        { label: 'الأصول والمشتريات', route: '/assets/list', icon: 'bi-pc-display', permission: ['assets.view', 'finance.view'] },
+        { label: 'أقساط الأصول', route: '/assets/installments', icon: 'bi-calendar-check', permission: ['assets.view', 'finance.view'] }
       ]
     },
     {
       code: 'M8',
       title: 'الموظفون والرواتب',
       items: [
-        { label: 'سجل الموظفين', route: '/staff/employees', icon: 'bi-person-badge', permission: 'staff.view' },
-        { label: 'حضور وانصراف الموظفين', route: '/staff/attendance', icon: 'bi-clock-history', permission: 'staff.view' },
-        { label: 'الرواتب الشهرية', route: '/staff/salaries', icon: 'bi-wallet2', permission: 'staff.view' }
+        { label: 'سجل الموظفين', route: '/staff/employees', icon: 'bi-person-badge', permission: ['staff.view', 'teachers.view'] },
+        { label: 'حضور وانصراف الموظفين', route: '/staff/attendance', icon: 'bi-clock-history', permission: ['staff.view', 'teachers.view'] },
+        { label: 'الرواتب الشهرية', route: '/staff/salaries', icon: 'bi-wallet2', permission: ['staff.view', 'finance.view'] }
       ]
     },
     {
@@ -486,9 +486,9 @@ export class ShellComponent implements OnInit {
       code: 'M10',
       title: 'التقارير والإحصائيات',
       items: [
-        { label: 'مركز التقارير (14 تقرير)', route: '/reports', icon: 'bi-bar-chart-line', permission: 'reports.view', exact: true },
-        { label: 'التقفيل اليومي', route: '/reports/daily-closing', icon: 'bi-calendar2-check', permission: 'reports.view' },
-        { label: 'قائمة الدخل', route: '/reports/income-statement', icon: 'bi-graph-up', permission: 'reports.view' }
+        { label: 'مركز التقارير (14 تقرير)', route: '/reports', icon: 'bi-bar-chart-line', permission: ['reports.view', 'finance.view'], exact: true },
+        { label: 'التقفيل اليومي', route: '/reports/daily-closing', icon: 'bi-calendar2-check', permission: ['reports.view', 'finance.view'] },
+        { label: 'قائمة الدخل', route: '/reports/income-statement', icon: 'bi-graph-up', permission: ['reports.view', 'finance.view'] }
       ]
     },
     {

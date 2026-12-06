@@ -34,7 +34,7 @@ function populateStudentQuery(query) {
 }
 
 // GET /api/students
-router.get('/', requirePermission('students.view'), async (req, res, next) => {
+router.get('/', requirePermission('students.view', 'finance.view', 'reports.view', 'exams.view'), async (req, res, next) => {
   try {
     const { search, limit, skip, fetchAll, sort } = parsePagination(req.query);
     const filter = { branchId: req.branchId };

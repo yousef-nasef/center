@@ -5,7 +5,7 @@ const CompanyData = require('../models/CompanyData');
 const Hall = require('../models/Hall');
 const HallBooking = require('../models/HallBooking');
 const Group = require('../models/Group');
-const Teacher = require('../models/Teacher');
+const Employee = require('../models/Employee');
 const { authenticate, requirePermission } = require('../middleware/auth');
 const { logoUpload } = require('../middleware/upload');
 const { sendSuccess, sendError, parsePagination, escapeRegex } = require('../utils/apiResponse');
@@ -274,8 +274,8 @@ router.get('/hall-bookings/lookups', requirePermission('setup.hall_bookings.view
   try {
     const [halls, teachers, groups] = await Promise.all([
       Hall.find({ branchId: req.branchId }).sort({ name: 1 }).lean(),
-      Teacher.find().sort({ name: 1 }).select('name phone').lean(),
-      Group.find().sort({ name: 1 }).select('name teacherId schedule').lean()
+      Employee.find({ branchId: req.branchId, isTeacher: true }).sort({ name: 1 }).select('name phone').lean(),
+      Group.find({ branchId: req.branchId }).sort({ name: 1 }).select('name teacherId').lean()
     ]);
 
     return sendSuccess(res, {
@@ -367,8 +367,8 @@ router.get('/hall-bookings', requirePermission('setup.hall_bookings.view'), asyn
       const regex = new RegExp(escapeRegex(search), 'i');
       const [matchingHalls, matchingTeachers, matchingGroups] = await Promise.all([
         Hall.find({ branchId: req.branchId, name: regex }).select('_id').lean(),
-        Teacher.find({ name: regex }).select('_id').lean(),
-        Group.find({ name: regex }).select('_id').lean()
+        Employee.find({ branchId: req.branchId, isTeacher: true, name: regex }).select('_id').lean(),
+        Group.find({ branchId: req.branchId, name: regex }).select('_id').lean()
       ]);
 
       filter.$or = [

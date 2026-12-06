@@ -9,7 +9,7 @@ const Job = require('../models/Job');
 const Cash = require('../models/Cash');
 const Group = require('../models/Group');
 
-const { runInTransaction, recordCashMovement } = require('../services/cashLedger.service');
+const { runInTransaction, recordCashMovement, getSafeBalance } = require('../services/cashLedger.service');
 const { authenticate, requirePermission } = require('../middleware/auth');
 const { sendSuccess, sendError, parsePagination, escapeRegex } = require('../utils/apiResponse');
 
@@ -73,6 +73,18 @@ router.post('/employees', requirePermission('staff.manage', 'teachers.manage'), 
     if (!job) return sendError(res, 'الوظيفة المختارة غير موجودة', 404);
 
     const resolvedPayType = payType || (isTeacher ? 'percentage' : 'fixed');
+    if (resolvedPayType === 'percentage') {
+      const tpNum = Number(teacherPercent ?? 70);
+      if (!Number.isFinite(tpNum) || tpNum < 0 || tpNum > 100) {
+        return sendError(res, 'نسبة المدرس يجب أن تكون بين 0 و 100', 400);
+      }
+      if (
+        req.body?.centerPercent !== undefined &&
+        Math.abs(tpNum + Number(req.body.centerPercent) - 100) > 0.01
+      ) {
+        return sendError(res, 'مجموع نسبة المدرس ونسبة السنتر يجب أن يساوي 100%', 400);
+      }
+    }
 
     const created = await Employee.create({
       name: String(name).trim(),
@@ -127,6 +139,19 @@ router.put('/employees/:id', requirePermission('staff.manage', 'teachers.manage'
       const job = await Job.findOne({ _id: jobId, branchId: req.branchId }).lean();
       if (!job) return sendError(res, 'الوظيفة المختارة غير موجودة', 404);
       existing.jobId = jobId;
+    }
+    const nextPayType = payType !== undefined ? payType : existing.payType;
+    if (nextPayType === 'percentage' && teacherPercent !== undefined) {
+      const tpNum = Number(teacherPercent);
+      if (!Number.isFinite(tpNum) || tpNum < 0 || tpNum > 100) {
+        return sendError(res, 'نسبة المدرس يجب أن تكون بين 0 و 100', 400);
+      }
+      if (
+        req.body?.centerPercent !== undefined &&
+        Math.abs(tpNum + Number(req.body.centerPercent) - 100) > 0.01
+      ) {
+        return sendError(res, 'مجموع نسبة المدرس ونسبة السنتر يجب أن يساوي 100%', 400);
+      }
     }
     if (isTeacher !== undefined) existing.isTeacher = Boolean(isTeacher);
     if (payType !== undefined) existing.payType = payType;
@@ -400,6 +425,15 @@ router.post('/salaries/pay', requirePermission('staff.manage', 'finance.manage')
 
     const created = await runInTransaction(async (session) => {
       const opts = session ? { session } : {};
+      const safeBalance = await getSafeBalance(cashId, req.branchId, session);
+      if (netPaid > safeBalance.currentBalance) {
+        const err = new Error(
+          `رصيد الخزينة "${safeBalance.name}" غير كافٍ لصرف الراتب (المتاح: ${safeBalance.currentBalance} ج.م)`
+        );
+        err.status = 400;
+        throw err;
+      }
+
       const [payment] = await SalaryPayment.create(
         [
           {

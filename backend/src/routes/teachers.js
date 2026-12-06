@@ -8,6 +8,8 @@ const Group = require('../models/Group');
 const ScheduleSlot = require('../models/ScheduleSlot');
 const CashMovement = require('../models/CashMovement');
 const Attendance = require('../models/Attendance');
+const SalaryPayment = require('../models/SalaryPayment');
+const EmployeeAttendance = require('../models/EmployeeAttendance');
 
 const { authenticate, requirePermission } = require('../middleware/auth');
 const { sendSuccess, sendError, parsePagination, escapeRegex } = require('../utils/apiResponse');
@@ -82,13 +84,17 @@ router.get('/:id/dues', requirePermission('teachers.view', 'finance.view'), asyn
 
     const groupIds = groups.map((g) => g._id);
 
+    const fromIso = dateFrom.toISOString().slice(0, 10);
+    const toIso = dateTo.toISOString().slice(0, 10);
+
     const [slots, attendanceRows, incomeMovements, payoutMovements] = await Promise.all([
       ScheduleSlot.find({ branchId: req.branchId, groupId: { $in: groupIds } })
         .populate('hallId', 'name')
         .lean(),
       Attendance.find({
-        group: { $in: groupIds },
-        date: { $gte: dateFrom, $lte: dateTo },
+        branchId: req.branchId,
+        groupId: { $in: groupIds },
+        sessionDate: { $gte: fromIso, $lte: toIso },
         status: 'present'
       }).lean(),
       CashMovement.find({
@@ -111,7 +117,7 @@ router.get('/:id/dues', requirePermission('teachers.view', 'finance.view'), asyn
     const groupBreakdown = groups.map((g) => {
       const gid = String(g._id);
       const groupSlots = slots.filter((s) => String(s.groupId) === gid);
-      const presentCount = attendanceRows.filter((a) => String(a.group) === gid).length;
+      const presentCount = attendanceRows.filter((a) => String(a.groupId) === gid).length;
       const recordedIncome = incomeMovements
         .filter((m) => String(m.sourceId) === gid)
         .reduce((sum, m) => sum + (Number(m.amount) || 0), 0);
@@ -250,7 +256,20 @@ router.post('/', requirePermission('teachers.manage'), async (req, res, next) =>
     const jobExists = await Job.findOne({ _id: jobId, branchId: req.branchId });
     if (!jobExists) return sendError(res, 'الوظيفة المختارة غير موجودة', 404);
 
-    const tp = payType === 'fixed' ? 0 : Math.min(100, Math.max(0, Number(teacherPercent ?? 70)));
+    const resolvedPayType = payType === 'fixed' ? 'fixed' : 'percentage';
+    if (resolvedPayType === 'percentage') {
+      const tpNum = Number(teacherPercent ?? 70);
+      if (!Number.isFinite(tpNum) || tpNum < 0 || tpNum > 100) {
+        return sendError(res, 'نسبة المدرس يجب أن تكون بين 0 و 100', 400);
+      }
+      if (
+        req.body?.centerPercent !== undefined &&
+        Math.abs(tpNum + Number(req.body.centerPercent) - 100) > 0.01
+      ) {
+        return sendError(res, 'مجموع نسبة المدرس ونسبة السنتر يجب أن يساوي 100%', 400);
+      }
+    }
+    const tp = resolvedPayType === 'fixed' ? 0 : Number(teacherPercent ?? 70);
 
     const created = await Employee.create({
       name: String(name).trim(),
@@ -280,7 +299,18 @@ router.put('/:id', requirePermission('teachers.manage'), async (req, res, next) 
     const emp = await Employee.findOne({ _id: req.params.id, branchId: req.branchId });
     if (!emp) return sendError(res, 'المدرس/الموظف غير موجود', 404);
 
-    const { name, phone, ssn, address, jobId, isTeacher, payType, salary, teacherPercent } = req.body || {};
+    const { name, phone, ssn, address, jobId, isTeacher, payType, salary, teacherPercent, centerPercent } = req.body || {};
+
+    const nextPayType = payType !== undefined ? (payType === 'fixed' ? 'fixed' : 'percentage') : emp.payType;
+    if (nextPayType === 'percentage' && teacherPercent !== undefined) {
+      const tpNum = Number(teacherPercent);
+      if (!Number.isFinite(tpNum) || tpNum < 0 || tpNum > 100) {
+        return sendError(res, 'نسبة المدرس يجب أن تكون بين 0 و 100', 400);
+      }
+      if (centerPercent !== undefined && Math.abs(tpNum + Number(centerPercent) - 100) > 0.01) {
+        return sendError(res, 'مجموع نسبة المدرس ونسبة السنتر يجب أن يساوي 100%', 400);
+      }
+    }
 
     if (name !== undefined) emp.name = String(name).trim();
     if (phone !== undefined) emp.phone = String(phone).trim();
@@ -304,13 +334,20 @@ router.put('/:id', requirePermission('teachers.manage'), async (req, res, next) 
 // DELETE /api/teachers/:id
 router.delete('/:id', requirePermission('teachers.manage'), async (req, res, next) => {
   try {
-    const hasGroups = await Group.countDocuments({ teacherId: req.params.id, branchId: req.branchId });
+    const [hasGroups, hasSalaries] = await Promise.all([
+      Group.countDocuments({ teacherId: req.params.id, branchId: req.branchId }),
+      SalaryPayment.countDocuments({ employeeId: req.params.id, branchId: req.branchId })
+    ]);
     if (hasGroups > 0) {
       return sendError(res, 'لا يمكن حذف المدرس لوجود مجموعات مرتبطة به', 400);
+    }
+    if (hasSalaries > 0) {
+      return sendError(res, 'لا يمكن حذف المدرس لوجود رواتب مصروفة له', 400);
     }
 
     const deleted = await Employee.findOneAndDelete({ _id: req.params.id, branchId: req.branchId }).lean();
     if (!deleted) return sendError(res, 'المدرس/الموظف غير موجود', 404);
+    await EmployeeAttendance.deleteMany({ employeeId: req.params.id, branchId: req.branchId });
     return sendSuccess(res, { data: { id: String(deleted._id) }, message: 'تم حذف المدرس بنجاح', total: 1 });
   } catch (err) {
     next(err);

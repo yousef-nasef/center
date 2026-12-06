@@ -51,9 +51,13 @@ employeeSchema.pre('validate', function syncPercentages(next) {
     this.teacherPercent = 0;
     this.centerPercent = 100;
   } else {
-    const tp = Math.min(100, Math.max(0, Number(this.teacherPercent ?? 70)));
-    this.teacherPercent = tp;
-    this.centerPercent = Number((100 - tp).toFixed(2));
+    const rawTp = Number(this.teacherPercent ?? 70);
+    if (!Number.isFinite(rawTp) || rawTp < 0 || rawTp > 100) {
+      this.invalidate('teacherPercent', 'نسبة المدرس يجب أن تكون بين 0 و 100');
+      return next();
+    }
+    this.teacherPercent = Number(rawTp.toFixed(2));
+    this.centerPercent = Number((100 - this.teacherPercent).toFixed(2));
   }
   next();
 });

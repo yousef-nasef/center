@@ -695,7 +695,15 @@ router.get('/paid-students', async (req, res, next) => {
     const month = parseInt(req.query.month, 10) || now.getMonth() + 1;
     const year = parseInt(req.query.year, 10) || now.getFullYear();
 
-    const filter = { branchId: req.branchId, month, year, paid: { $gt: 0 } };
+    const monthPrefix = `${year}-${String(month).padStart(2, '0')}`;
+    const filter = {
+      branchId: req.branchId,
+      paid: { $gt: 0 },
+      $or: [
+        { month, year },
+        { payMode: 'session', sessionDate: new RegExp(`^${monthPrefix}`) }
+      ]
+    };
     if (req.query.groupId && mongoose.Types.ObjectId.isValid(req.query.groupId)) {
       filter.groupId = req.query.groupId;
     }

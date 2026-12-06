@@ -8,7 +8,7 @@ const { sendSuccess, sendError, parsePagination, escapeRegex } = require('../uti
 router.use(authenticate);
 
 // GET /api/jobs
-router.get('/', requirePermission('teachers.view'), async (req, res, next) => {
+router.get('/', requirePermission('teachers.view', 'staff.view'), async (req, res, next) => {
   try {
     const { search, limit, skip, fetchAll, sort } = parsePagination(req.query);
     const filter = { branchId: req.branchId };
@@ -25,7 +25,7 @@ router.get('/', requirePermission('teachers.view'), async (req, res, next) => {
 });
 
 // POST /api/jobs
-router.post('/', requirePermission('teachers.manage'), async (req, res, next) => {
+router.post('/', requirePermission('teachers.manage', 'staff.manage'), async (req, res, next) => {
   try {
     const name = String(req.body?.name || '').trim();
     if (!name) return sendError(res, 'اسم الوظيفة مطلوب', 400);
@@ -42,7 +42,7 @@ router.post('/', requirePermission('teachers.manage'), async (req, res, next) =>
 });
 
 // PUT /api/jobs/:id
-router.put('/:id', requirePermission('teachers.manage'), async (req, res, next) => {
+router.put('/:id', requirePermission('teachers.manage', 'staff.manage'), async (req, res, next) => {
   try {
     const name = String(req.body?.name || '').trim();
     if (!name) return sendError(res, 'اسم الوظيفة مطلوب', 400);
@@ -60,7 +60,7 @@ router.put('/:id', requirePermission('teachers.manage'), async (req, res, next) 
 });
 
 // DELETE /api/jobs/:id
-router.delete('/:id', requirePermission('teachers.manage'), async (req, res, next) => {
+router.delete('/:id', requirePermission('teachers.manage', 'staff.manage'), async (req, res, next) => {
   try {
     const usedCount = await Employee.countDocuments({ jobId: req.params.id, branchId: req.branchId });
     if (usedCount > 0) {

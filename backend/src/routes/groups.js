@@ -8,6 +8,7 @@ const Section = require('../models/Section');
 const Subject = require('../models/Subject');
 const Employee = require('../models/Employee');
 const ScheduleSlot = require('../models/ScheduleSlot');
+const Student = require('../models/Student');
 
 const { authenticate, requirePermission } = require('../middleware/auth');
 const { sendSuccess, sendError, parsePagination, escapeRegex } = require('../utils/apiResponse');
@@ -178,6 +179,14 @@ router.put('/:id', requirePermission('groups.manage', 'teachers.manage'), async 
 // DELETE /api/groups/:id
 router.delete('/:id', requirePermission('groups.manage', 'teachers.manage'), async (req, res, next) => {
   try {
+    const enrolledCount = await Student.countDocuments({
+      groupIds: req.params.id,
+      branchId: req.branchId
+    });
+    if (enrolledCount > 0) {
+      return sendError(res, 'لا يمكن حذف المجموعة لوجود طلاب مسجلين بها', 400);
+    }
+
     const deleted = await Group.findOneAndDelete({ _id: req.params.id, branchId: req.branchId }).lean();
     if (!deleted) return sendError(res, 'المجموعة غير موجودة', 404);
 

@@ -145,6 +145,7 @@ import { REPORTS_CATALOG, ReportDefinition, ReportFilterKey } from '../reports.c
                   <option value="Expense">مصروفات عامة</option>
                   <option value="Income">إيرادات أخرى</option>
                   <option value="Asset">أصول</option>
+                  <option value="AssetDownPayment">مقدم أصول</option>
                   <option value="AssetInstallment">أقساط أصول</option>
                   <option value="SalaryPayment">رواتب</option>
                   <option value="CashTransfer">تحويلات</option>

@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const CashMovement = require('../models/CashMovement');
-const { recordCashMovement } = require('../services/cashLedger.service');
+const { runInTransaction, recordCashMovement, getSafeBalance } = require('../services/cashLedger.service');
 const { authenticate, requirePermission } = require('../middleware/auth');
 const { sendSuccess, parsePagination, escapeRegex } = require('../utils/apiResponse');
 
@@ -48,10 +48,23 @@ router.get('/', requirePermission('cash.view', 'finance.view'), async (req, res,
 // POST /api/cash-movements
 router.post('/', requirePermission('cash.create', 'finance.manage'), async (req, res, next) => {
   try {
-    const movement = await recordCashMovement({
-      ...req.body,
-      branchId: req.branchId,
-      createdBy: req.userId
+    const movement = await runInTransaction(async (session) => {
+      if (req.body?.direction === 'out' && req.body?.cashId) {
+        const safe = await getSafeBalance(req.body.cashId, req.branchId, session);
+        if (Number(req.body.amount) > safe.currentBalance) {
+          const err = new Error(`رصيد الخزينة "${safe.name}" غير كافٍ (المتاح: ${safe.currentBalance} ج.م)`);
+          err.status = 400;
+          throw err;
+        }
+      }
+      return recordCashMovement(
+        {
+          ...req.body,
+          branchId: req.branchId,
+          createdBy: req.userId
+        },
+        session
+      );
     });
 
     return sendSuccess(res, {

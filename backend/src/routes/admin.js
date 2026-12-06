@@ -40,6 +40,7 @@ const BACKUP_MODELS = [
   'Exam',
   'Grade',
   'Role',
+  'WaSession',
   'MessageLog'
 ];
 

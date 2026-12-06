@@ -12,7 +12,7 @@ const hallBookingSchema = new mongoose.Schema({
   },
   teacherId: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'Teacher',
+    ref: 'Employee',
     default: null
   },
   hallId: {

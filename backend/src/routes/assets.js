@@ -8,7 +8,7 @@ const AssetInstallment = require('../models/AssetInstallment');
 const Cash = require('../models/Cash');
 const CashMovement = require('../models/CashMovement');
 
-const { runInTransaction, recordCashMovement } = require('../services/cashLedger.service');
+const { runInTransaction, recordCashMovement, getSafeBalance } = require('../services/cashLedger.service');
 const { authenticate, requirePermission } = require('../middleware/auth');
 const { sendSuccess, sendError, parsePagination, escapeRegex } = require('../utils/apiResponse');
 
@@ -311,6 +311,15 @@ router.post('/installments/:id/pay', requirePermission('assets.manage', 'finance
         throw err;
       }
 
+      const safeBalance = await getSafeBalance(cashId, req.branchId, session);
+      if (Number(inst.amount) > safeBalance.currentBalance) {
+        const err = new Error(
+          `رصيد الخزينة "${safeBalance.name}" غير كافٍ لسداد القسط (المتاح: ${safeBalance.currentBalance} ج.م)`
+        );
+        err.status = 400;
+        throw err;
+      }
+
       const payDt = paidDate ? new Date(paidDate) : new Date();
       inst.status = 'paid';
       inst.paidDate = payDt;
@@ -522,6 +531,14 @@ router.post('/', requirePermission('assets.manage', 'finance.manage'), async (re
       );
 
       if (paymentType === 'cash') {
+        const safeBalance = await getSafeBalance(cashId, req.branchId, session);
+        if (numericCost > safeBalance.currentBalance) {
+          const err = new Error(
+            `رصيد الخزينة "${safeBalance.name}" غير كافٍ لشراء الأصل نقداً (المتاح: ${safeBalance.currentBalance} ج.م)`
+          );
+          err.status = 400;
+          throw err;
+        }
         await recordCashMovement(
           {
             cashId,
@@ -538,6 +555,14 @@ router.post('/', requirePermission('assets.manage', 'finance.manage'), async (re
         );
       } else {
         if (numericDown > 0) {
+          const safeBalance = await getSafeBalance(cashId, req.branchId, session);
+          if (numericDown > safeBalance.currentBalance) {
+            const err = new Error(
+              `رصيد الخزينة "${safeBalance.name}" غير كافٍ لدفع المقدم (المتاح: ${safeBalance.currentBalance} ج.م)`
+            );
+            err.status = 400;
+            throw err;
+          }
           await recordCashMovement(
             {
               cashId,

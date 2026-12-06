@@ -8,10 +8,15 @@ const Subject = require('../models/Subject');
 const Book = require('../models/Book');
 const BookDelivery = require('../models/BookDelivery');
 const Student = require('../models/Student');
-const Safe = require('../models/Safe');
+const Cash = require('../models/Cash');
 const Group = require('../models/Group');
+const CashMovement = require('../models/CashMovement');
 
-const { recordCashMovement, computeSafeBalances } = require('../services/cashLedger.service');
+const {
+  runInTransaction,
+  recordCashMovement,
+  computeSafeBalances
+} = require('../services/cashLedger.service');
 const { authenticate, requirePermission } = require('../middleware/auth');
 const { sendSuccess, sendError, parsePagination, escapeRegex } = require('../utils/apiResponse');
 
@@ -421,7 +426,7 @@ router.get('/book-deliveries', requirePermission('academic.view'), async (req, r
       const regex = new RegExp(escapeRegex(search), 'i');
       const [matchingBooks, matchingStudents] = await Promise.all([
         Book.find({ branchId: req.branchId, name: regex }).select('_id').lean(),
-        Student.find({ $or: [{ name: regex }, { barcode: regex }] }).select('_id').lean()
+        Student.find({ branchId: req.branchId, $or: [{ name: regex }, { barcode: regex }] }).select('_id').lean()
       ]);
       filter.$or = [
         { notes: regex },
@@ -431,7 +436,7 @@ router.get('/book-deliveries', requirePermission('academic.view'), async (req, r
     }
 
     const query = BookDelivery.find(filter)
-      .populate('studentId', 'name barcode phone')
+      .populate('studentId', 'name barcode phone1')
       .populate('bookId', 'name salePrice availableQty')
       .populate('cashId', 'name')
       .populate('createdBy', 'name')
@@ -464,7 +469,21 @@ router.post('/book-deliveries', requirePermission('academic.manage'), async (req
 
   const executeDelivery = async (session = null) => {
     const opts = session ? { session } : {};
-    const book = await Book.findOne({ _id: bookId, branchId: req.branchId }, null, opts);
+    const [book, student, safe] = await Promise.all([
+      Book.findOne({ _id: bookId, branchId: req.branchId }, null, opts),
+      Student.findOne({ _id: studentId, branchId: req.branchId }, null, opts).lean(),
+      Cash.findOne({ _id: cashId, branchId: req.branchId }, null, opts).lean()
+    ]);
+    if (!student) {
+      const err = new Error('الطالب غير موجود');
+      err.status = 404;
+      throw err;
+    }
+    if (!safe) {
+      const err = new Error('الخزينة غير موجودة');
+      err.status = 404;
+      throw err;
+    }
     if (!book) {
       const err = new Error('الكتاب/المذكرة غير موجودة');
       err.status = 404;
@@ -538,32 +557,11 @@ router.post('/book-deliveries', requirePermission('academic.manage'), async (req
     return delivery;
   };
 
-  let session;
   try {
-    let delivery;
-    try {
-      session = await mongoose.startSession();
-      await session.withTransaction(async () => {
-        delivery = await executeDelivery(session);
-      });
-    } catch (txErr) {
-      // Fallback for standalone MongoDB instances that do not support replica-set transactions
-      const isNoReplicaSet =
-        txErr?.code === 20 ||
-        /Transaction numbers are only allowed on a replica set/i.test(txErr?.message || '');
-      if (isNoReplicaSet) {
-        delivery = await executeDelivery(null);
-      } else {
-        throw txErr;
-      }
-    } finally {
-      if (session) {
-        await session.endSession();
-      }
-    }
+    const delivery = await runInTransaction((session) => executeDelivery(session));
 
     const populated = await BookDelivery.findById(delivery._id)
-      .populate('studentId', 'name barcode phone')
+      .populate('studentId', 'name barcode phone1')
       .populate('bookId', 'name salePrice availableQty')
       .populate('cashId', 'name')
       .populate('createdBy', 'name')
@@ -582,17 +580,34 @@ router.post('/book-deliveries', requirePermission('academic.manage'), async (req
 
 router.delete('/book-deliveries/:id', requirePermission('academic.manage'), async (req, res, next) => {
   try {
-    const existing = await BookDelivery.findOne({ _id: req.params.id, branchId: req.branchId });
-    if (!existing) return sendError(res, 'سجل التسليم غير موجود', 404);
+    const deleted = await runInTransaction(async (session) => {
+      const opts = session ? { session } : {};
+      const existing = await BookDelivery.findOneAndDelete(
+        { _id: req.params.id, branchId: req.branchId },
+        opts
+      ).lean();
+      if (!existing) {
+        const err = new Error('سجل التسليم غير موجود');
+        err.status = 404;
+        throw err;
+      }
 
-    await Book.findOneAndUpdate(
-      { _id: existing.bookId, branchId: req.branchId },
-      { $inc: { availableQty: 1, qtyDelivered: -1 } }
-    );
-    await existing.deleteOne();
+      await Book.findOneAndUpdate(
+        { _id: existing.bookId, branchId: req.branchId },
+        { $inc: { availableQty: 1, qtyDelivered: -1 } },
+        opts
+      );
+
+      await CashMovement.deleteMany(
+        { sourceType: 'BookDelivery', sourceId: existing._id, branchId: req.branchId },
+        opts
+      );
+
+      return existing;
+    });
 
     return sendSuccess(res, {
-      data: { id: String(existing._id) },
+      data: { id: String(deleted._id) },
       message: 'تم حذف سجل التسليم وإعادة الكمية للمخزون',
       total: 1
     });

@@ -11,7 +11,7 @@ interface QuickTile {
   icon: string;
   route: string;
   colorClass: string;
-  permission: string;
+  permission: string | string[];
 }
 
 @Component({
@@ -316,7 +316,7 @@ export class DashboardComponent implements OnInit {
       icon: 'bi-calendar3-week',
       route: '/teachers/schedule',
       colorClass: 'bg-primary-subtle text-primary',
-      permission: 'teachers.view'
+      permission: ['groups.view', 'teachers.view']
     },
     {
       title: 'الكتب وتسليم الطلاب',

@@ -458,22 +458,60 @@ async function createSingleFeePayment(item, req, session) {
   }
 
   const effectiveMode = payMode || group.payMode || 'monthly';
-  const baseCost = computeStudentBaseCost(student, group);
+  const now = new Date();
+  const resolvedMonth = effectiveMode === 'monthly' ? Number(month) || now.getMonth() + 1 : null;
+  const resolvedYear = effectiveMode === 'monthly' ? Number(year) || now.getFullYear() : null;
+  const resolvedSessionDate =
+    effectiveMode === 'session' ? sessionDate || now.toISOString().slice(0, 10) : '';
+
+  const periodFilter = {
+    branchId: req.branchId,
+    studentId,
+    groupId,
+    payMode: effectiveMode,
+    ...(effectiveMode === 'monthly'
+      ? { month: resolvedMonth, year: resolvedYear }
+      : { sessionDate: resolvedSessionDate })
+  };
+
+  const priorPayments = await FeePayment.find(periodFilter, null, opts).lean();
+  const fullBaseCost = computeStudentBaseCost(student, group);
+  const priorDiscount = priorPayments.reduce((s, p) => s + (Number(p.discount) || 0), 0);
+  const priorExtra = priorPayments.reduce((s, p) => s + (Number(p.extra) || 0), 0);
+  const priorPaid = priorPayments.reduce((s, p) => s + (Number(p.paid) || 0), 0);
+
+  const baseCost =
+    priorPayments.length > 0
+      ? Math.max(0, Number((fullBaseCost - priorDiscount + priorExtra - priorPaid).toFixed(2)))
+      : fullBaseCost;
+
   const disc = Math.max(0, Number(discount) || 0);
   const ext = Math.max(0, Number(extra) || 0);
   const net = Math.max(0, Number((baseCost - disc + ext).toFixed(2)));
   const paidNum = Math.max(0, Number(paid ?? net));
+  if (paidNum > net) {
+    const err = new Error(`المبلغ المدفوع (${paidNum}) يتجاوز صافي المستحق (${net})`);
+    err.status = 400;
+    throw err;
+  }
   const remaining = Math.max(0, Number((net - paidNum).toFixed(2)));
   const status = net === 0 || paidNum >= net ? 'paid' : paidNum > 0 ? 'partial' : 'unpaid';
 
-  const now = new Date();
+  if (priorPayments.length > 0) {
+    await FeePayment.updateMany(
+      { _id: { $in: priorPayments.map((p) => p._id) } },
+      { $set: { remaining: 0, status: remaining === 0 ? 'paid' : 'partial' } },
+      opts
+    );
+  }
+
   const doc = {
     studentId,
     groupId,
     payMode: effectiveMode,
-    month: effectiveMode === 'monthly' ? Number(month) || now.getMonth() + 1 : null,
-    year: effectiveMode === 'monthly' ? Number(year) || now.getFullYear() : null,
-    sessionDate: effectiveMode === 'session' ? sessionDate || now.toISOString().slice(0, 10) : '',
+    month: resolvedMonth,
+    year: resolvedYear,
+    sessionDate: resolvedSessionDate,
     baseCost,
     discount: disc,
     extra: ext,
@@ -647,9 +685,17 @@ router.post('/installments', requirePermission('finance.manage'), async (req, re
 
     const created = await runInTransaction(async (session) => {
       const opts = session ? { session } : {};
-      const student = await Student.findOne({ _id: studentId, branchId: req.branchId }, null, opts).lean();
+      const [student, safe] = await Promise.all([
+        Student.findOne({ _id: studentId, branchId: req.branchId }, null, opts).lean(),
+        Cash.findOne({ _id: cashId, branchId: req.branchId }, null, opts).lean()
+      ]);
       if (!student) {
         const err = new Error('الطالب غير موجود');
+        err.status = 404;
+        throw err;
+      }
+      if (!safe) {
+        const err = new Error('الخزينة غير موجودة');
         err.status = 404;
         throw err;
       }
@@ -1036,9 +1082,17 @@ router.post('/incomes', requirePermission('finance.manage'), async (req, res, ne
 
     const created = await runInTransaction(async (session) => {
       const opts = session ? { session } : {};
-      const typeDoc = await IncomeType.findOne({ _id: incomeTypeId, branchId: req.branchId }, null, opts).lean();
+      const [typeDoc, safe] = await Promise.all([
+        IncomeType.findOne({ _id: incomeTypeId, branchId: req.branchId }, null, opts).lean(),
+        Cash.findOne({ _id: cashId, branchId: req.branchId }, null, opts).lean()
+      ]);
       if (!typeDoc) {
         const err = new Error('بند الإيراد غير موجود');
+        err.status = 404;
+        throw err;
+      }
+      if (!safe) {
+        const err = new Error('الخزينة غير موجودة');
         err.status = 404;
         throw err;
       }

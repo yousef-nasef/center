@@ -8,6 +8,7 @@ const Student = require('../models/Student');
 const Group = require('../models/Group');
 const Exam = require('../models/Exam');
 const Grade = require('../models/Grade');
+const Attendance = require('../models/Attendance');
 
 const { authenticate, requirePermission } = require('../middleware/auth');
 const { sendSuccess, sendError, parsePagination } = require('../utils/apiResponse');
@@ -254,7 +255,25 @@ router.post('/send-bulk', requirePermission('notifications.manage'), async (req,
         .sort({ name: 1 })
         .lean();
 
-      targets = students.map((st) => ({
+      let filteredStudents = students;
+      if (templateType === 'attendance' || templateType === 'absence') {
+        const targetSessionDate = String(date || new Date().toISOString().slice(0, 10)).trim();
+        const presentDocs = await Attendance.find({
+          branchId: req.branchId,
+          groupId: grp._id,
+          sessionDate: targetSessionDate,
+          status: 'present'
+        })
+          .select('studentId')
+          .lean();
+        const presentIds = new Set(presentDocs.map((a) => String(a.studentId)));
+        filteredStudents =
+          templateType === 'attendance'
+            ? students.filter((st) => presentIds.has(String(st._id)))
+            : students.filter((st) => !presentIds.has(String(st._id)));
+      }
+
+      targets = filteredStudents.map((st) => ({
         student: st,
         groupId: grp._id,
         groupName
