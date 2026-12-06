@@ -30,8 +30,10 @@ const PERMISSIONS = [
   { key: 'academic.manage', label: 'إدارة المراحل والصفوف والمواد', module: 'M2' },
 
   // M3 - Teachers & Groups
-  { key: 'teachers.view', label: 'عرض المدرسين والمجموعات', module: 'M3' },
-  { key: 'teachers.manage', label: 'إدارة المدرسين والمجموعات', module: 'M3' },
+  { key: 'teachers.view', label: 'عرض المدرسين والموظفين', module: 'M3' },
+  { key: 'teachers.manage', label: 'إدارة المدرسين والوظائف', module: 'M3' },
+  { key: 'groups.view', label: 'عرض المجموعات والجدول', module: 'M3' },
+  { key: 'groups.manage', label: 'إدارة المجموعات والجدول', module: 'M3' },
 
   // M4 - Students
   { key: 'students.view', label: 'عرض الطلاب', module: 'M4' },

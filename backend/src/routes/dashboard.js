@@ -5,9 +5,9 @@ const Hall = require('../models/Hall');
 const HallBooking = require('../models/HallBooking');
 const Safe = require('../models/Safe');
 const Stage = require('../models/Stage');
-const Grade = require('../models/Grade');
+const Section = require('../models/Section');
 const Subject = require('../models/Subject');
-const Teacher = require('../models/Teacher');
+const Employee = require('../models/Employee');
 const Group = require('../models/Group');
 const Student = require('../models/Student');
 const Attendance = require('../models/Attendance');
@@ -43,11 +43,11 @@ router.get('/summary', async (req, res, next) => {
       Hall.countDocuments({ branchId: req.branchId }),
       HallBooking.countDocuments({ branchId: req.branchId }),
       Safe.find({ isActive: true }).lean(),
-      Stage.countDocuments({ isActive: true }),
-      Grade.countDocuments({ isActive: true }),
-      Subject.countDocuments({ isActive: true }),
-      Teacher.countDocuments({ isActive: true }),
-      Group.countDocuments({ isActive: true }),
+      Stage.countDocuments({ branchId: req.branchId }),
+      Section.countDocuments({ branchId: req.branchId }),
+      Subject.countDocuments({ branchId: req.branchId }),
+      Employee.countDocuments({ branchId: req.branchId, isTeacher: true }),
+      Group.countDocuments({ branchId: req.branchId }),
       Student.countDocuments({ isActive: true }),
       Attendance.countDocuments({ date: { $gte: startOfToday, $lte: endOfToday } }),
       getDailyCashSummary(req.branchId)
@@ -69,7 +69,7 @@ router.get('/summary', async (req, res, next) => {
         key: 'academic',
         title: 'إعداد الهيكل الأكاديمي',
         description: 'تعريف المراحل والصفوف والمواد الدراسية',
-        route: '/academic',
+        route: '/academic/stages',
         completed: stagesCount > 0 && gradesCount > 0 && subjectsCount > 0
       },
       {
@@ -77,7 +77,7 @@ router.get('/summary', async (req, res, next) => {
         key: 'teachers',
         title: 'إضافة المدرسين والمجموعات',
         description: 'تسجيل المدرسين وإنشاء المجموعات ومواعيدها',
-        route: '/teachers-groups',
+        route: '/teachers',
         completed: teachersCount > 0 && groupsCount > 0
       },
       {

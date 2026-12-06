@@ -132,3 +132,147 @@ export interface DataTableQuery {
   sortBy: string;
   sortDir: 'asc' | 'desc';
 }
+
+// ============================================================
+// M2: Curriculum & Books
+// ============================================================
+
+export interface Stage {
+  _id?: string;
+  name: string;
+  createdAt?: string;
+}
+
+export interface Section {
+  _id?: string;
+  name: string;
+  stageId: { _id: string; name: string } | string;
+  createdAt?: string;
+}
+
+export interface Subject {
+  _id?: string;
+  name: string;
+  createdAt?: string;
+}
+
+export interface Book {
+  _id?: string;
+  name: string;
+  salePrice: number;
+  qtyReceived: number;
+  qtyDelivered?: number;
+  availableQty?: number;
+  createdAt?: string;
+}
+
+export interface BookDelivery {
+  _id?: string;
+  studentId: { _id: string; name: string; barcode?: string; phone?: string } | string;
+  bookId: { _id: string; name: string; salePrice?: number; availableQty?: number } | string;
+  price: number;
+  paid: number;
+  remaining: number;
+  cashId: { _id: string; name: string } | string;
+  notes?: string;
+  deliveryDate?: string;
+  createdAt?: string;
+}
+
+// ============================================================
+// M3: Teachers, Jobs, Groups & Schedule
+// ============================================================
+
+export interface Job {
+  _id?: string;
+  name: string;
+  createdAt?: string;
+}
+
+export interface Employee {
+  _id?: string;
+  name: string;
+  phone: string;
+  ssn?: string;
+  address?: string;
+  jobId: { _id: string; name: string } | string;
+  isTeacher: boolean;
+  payType: 'percentage' | 'fixed';
+  salary: number;
+  teacherPercent: number;
+  centerPercent: number;
+  createdAt?: string;
+}
+
+export interface TeacherStats {
+  count: number;
+  percentageCount: number;
+  fixedCount: number;
+  avgTeacherPercent: number;
+  avgCenterPercent: number;
+}
+
+export interface TeacherDuesGroupRow {
+  groupId: string;
+  groupName: string;
+  stageName: string;
+  sectionName: string;
+  subjectName: string;
+  payMode: 'monthly' | 'session';
+  cost: number;
+  slotsCount: number;
+  presentCount: number;
+  collected: number;
+  teacherShare: number;
+  centerShare: number;
+}
+
+export interface TeacherDuesResponse {
+  teacher: Employee;
+  dateFrom: string;
+  dateTo: string;
+  summary: {
+    groupsCount: number;
+    totalCollected: number;
+    teacherPercent: number;
+    centerPercent: number;
+    fixedSalary: number;
+    totalDue: number;
+    centerShareTotal: number;
+    alreadyPaid: number;
+    netDue: number;
+  };
+  groupBreakdown: TeacherDuesGroupRow[];
+  payouts: Array<{ _id: string; amount: number; date: string; note?: string }>;
+}
+
+export interface Group {
+  _id?: string;
+  name: string;
+  cost: number;
+  stageId: { _id: string; name: string } | string;
+  sectionId: { _id: string; name: string; stageId?: string } | string;
+  subjectId: { _id: string; name: string } | string;
+  teacherId: { _id: string; name: string; phone?: string } | string;
+  payMode: 'monthly' | 'session';
+  createdAt?: string;
+}
+
+export type DayOfWeek =
+  | 'Saturday'
+  | 'Sunday'
+  | 'Monday'
+  | 'Tuesday'
+  | 'Wednesday'
+  | 'Thursday'
+  | 'Friday';
+
+export interface ScheduleSlot {
+  _id?: string;
+  groupId: Group | string;
+  day: DayOfWeek;
+  time: string;
+  hallId?: { _id: string; name: string } | string | null;
+  createdAt?: string;
+}
+

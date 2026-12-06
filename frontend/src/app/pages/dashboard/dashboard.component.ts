@@ -280,33 +280,33 @@ export class DashboardComponent implements OnInit {
     },
     {
       title: 'المدرسون والمجموعات',
-      subtitle: 'تنظيم المجموعات والمواعيد',
+      subtitle: 'إدارة المدرسين والنسب والمجموعات',
       icon: 'bi-person-workspace',
-      route: '/teachers-groups',
+      route: '/teachers',
       colorClass: 'bg-secondary-subtle text-secondary',
       permission: 'teachers.view'
     },
     {
-      title: 'الحضور والغياب',
-      subtitle: 'تسجيل الحضور اليومي',
-      icon: 'bi-qr-code-scan',
-      route: '/attendance',
+      title: 'الجدول الأسبوعي',
+      subtitle: 'التقويم الأسبوعي للمجموعات',
+      icon: 'bi-calendar3-week',
+      route: '/teachers/schedule',
       colorClass: 'bg-primary-subtle text-primary',
-      permission: 'attendance.view'
+      permission: 'teachers.view'
     },
     {
-      title: 'المالية والخزينة',
-      subtitle: 'متابعة الإيرادات والمصروفات',
-      icon: 'bi-cash-coin',
-      route: '/finance',
+      title: 'الكتب وتسليم الطلاب',
+      subtitle: 'المخزون وتسليم المذكرات',
+      icon: 'bi-box-seam',
+      route: '/academic/books',
       colorClass: 'bg-success-subtle text-success',
-      permission: 'finance.view'
+      permission: 'academic.view'
     },
     {
-      title: 'الهيكل الأكاديمي',
-      subtitle: 'المراحل والصفوف والمواد',
+      title: 'المراحل والصفوف',
+      subtitle: 'الهيكل الأكاديمي والمواد',
       icon: 'bi-diagram-3',
-      route: '/academic',
+      route: '/academic/stages',
       colorClass: 'bg-danger-subtle text-danger',
       permission: 'academic.view'
     }

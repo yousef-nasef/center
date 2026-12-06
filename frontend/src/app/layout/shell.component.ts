@@ -386,8 +386,8 @@ export class ShellComponent implements OnInit {
 
   openGroups: Record<string, boolean> = {
     M1: true,
-    M2: false,
-    M3: false,
+    M2: true,
+    M3: true,
     M4: false,
     M5: false,
     M6: false,
@@ -408,16 +408,22 @@ export class ShellComponent implements OnInit {
     },
     {
       code: 'M2',
-      title: 'الهيكل الأكاديمي',
+      title: 'المناهج والكتب',
       items: [
-        { label: 'المراحل والصفوف والمواد', route: '/academic', icon: 'bi-diagram-3', permission: 'academic.view' }
+        { label: 'المراحل الدراسية', route: '/academic/stages', icon: 'bi-layers', permission: 'academic.view' },
+        { label: 'الصفوف والأقسام', route: '/academic/sections', icon: 'bi-diagram-2', permission: 'academic.view' },
+        { label: 'المواد الدراسية', route: '/academic/subjects', icon: 'bi-book', permission: 'academic.view' },
+        { label: 'الكتب وتسليم الطلاب', route: '/academic/books', icon: 'bi-box-seam', permission: 'academic.view' }
       ]
     },
     {
       code: 'M3',
       title: 'المدرسون والمجموعات',
       items: [
-        { label: 'المدرسون والمجموعات', route: '/teachers-groups', icon: 'bi-person-workspace', permission: 'teachers.view' }
+        { label: 'المدرسون والوظائف', route: '/teachers', icon: 'bi-person-workspace', permission: 'teachers.view', exact: true },
+        { label: 'المجموعات الدراسية', route: '/teachers/groups', icon: 'bi-collection', permission: 'teachers.view' },
+        { label: 'الجدول الأسبوعي', route: '/teachers/schedule', icon: 'bi-calendar3-week', permission: 'teachers.view' },
+        { label: 'مستحقات المدرسين', route: '/teachers/dues', icon: 'bi-calculator', permission: 'teachers.view' }
       ]
     },
     {

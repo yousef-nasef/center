@@ -1,19 +1,42 @@
 const mongoose = require('mongoose');
+const baseSchemaPlugin = require('./plugins/baseSchema');
 
-const groupSchema = new mongoose.Schema(
-  {
-    name: { type: String, required: true, trim: true },
-    teacher: { type: mongoose.Schema.Types.ObjectId, ref: 'Teacher', required: true },
-    subject: { type: mongoose.Schema.Types.ObjectId, ref: 'Subject', required: true },
-    grade: { type: mongoose.Schema.Types.ObjectId, ref: 'Grade', required: true },
-    room: { type: mongoose.Schema.Types.ObjectId, ref: 'Room', required: true },
-    scheduleDay: { type: String, required: true, trim: true },
-    scheduleTime: { type: String, required: true, trim: true },
-    sessionFee: { type: Number, required: true, min: 0, default: 0 },
-    maxStudents: { type: Number, min: 1, default: 30 },
-    isActive: { type: Boolean, default: true }
+const groupSchema = new mongoose.Schema({
+  name: { type: String, required: true, trim: true },
+  cost: { type: Number, required: true, min: 0 },
+  stageId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Stage',
+    required: true,
+    index: true
   },
-  { timestamps: true }
-);
+  sectionId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Section',
+    required: true,
+    index: true
+  },
+  subjectId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Subject',
+    required: true,
+    index: true
+  },
+  teacherId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Employee',
+    required: true,
+    index: true
+  },
+  payMode: {
+    type: String,
+    enum: ['monthly', 'session'],
+    default: 'monthly'
+  },
+  isActive: { type: Boolean, default: true }
+});
+
+groupSchema.plugin(baseSchemaPlugin);
+groupSchema.index({ branchId: 1, name: 1 });
 
 module.exports = mongoose.model('Group', groupSchema);

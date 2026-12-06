@@ -10,6 +10,10 @@ const CompanyData = require('./models/CompanyData');
 const Hall = require('./models/Hall');
 const HallBooking = require('./models/HallBooking');
 const Safe = require('./models/Safe');
+const Stage = require('./models/Stage');
+const Section = require('./models/Section');
+const Subject = require('./models/Subject');
+const Job = require('./models/Job');
 
 async function seed() {
   await connectDB();
@@ -134,6 +138,39 @@ async function seed() {
       createdBy: adminUser._id
     });
     console.log('Created sample hall booking');
+  }
+
+  // 8. Default Jobs, Stages, Sections & Subjects for M2/M3 (if none exist)
+  if ((await Job.countDocuments({ branchId: branch._id })) === 0) {
+    await Job.insertMany([
+      { name: 'مدرس', branchId: branch._id, createdBy: adminUser._id },
+      { name: 'سكرتارية واستقبال', branchId: branch._id, createdBy: adminUser._id }
+    ]);
+    console.log('Created default jobs');
+  }
+
+  if ((await Stage.countDocuments({ branchId: branch._id })) === 0) {
+    const [prepStage, secStage] = await Stage.insertMany([
+      { name: 'المرحلة الإعدادية', branchId: branch._id, createdBy: adminUser._id },
+      { name: 'المرحلة الثانوية', branchId: branch._id, createdBy: adminUser._id }
+    ]);
+    await Section.insertMany([
+      { name: 'الصف الأول الإعدادي', stageId: prepStage._id, branchId: branch._id, createdBy: adminUser._id },
+      { name: 'الصف الثالث الإعدادي', stageId: prepStage._id, branchId: branch._id, createdBy: adminUser._id },
+      { name: 'الصف الأول الثانوي', stageId: secStage._id, branchId: branch._id, createdBy: adminUser._id },
+      { name: 'الصف الثالث الثانوي', stageId: secStage._id, branchId: branch._id, createdBy: adminUser._id }
+    ]);
+    console.log('Created sample stages and sections');
+  }
+
+  if ((await Subject.countDocuments({ branchId: branch._id })) === 0) {
+    await Subject.insertMany([
+      { name: 'اللغة العربية', branchId: branch._id, createdBy: adminUser._id },
+      { name: 'اللغة الإنجليزية', branchId: branch._id, createdBy: adminUser._id },
+      { name: 'الرياضيات', branchId: branch._id, createdBy: adminUser._id },
+      { name: 'الفيزياء', branchId: branch._id, createdBy: adminUser._id }
+    ]);
+    console.log('Created sample subjects');
   }
 
   console.log('Seed completed successfully.');

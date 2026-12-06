@@ -13,6 +13,15 @@ require('./models/CompanyData');
 require('./models/Hall');
 require('./models/HallBooking');
 require('./models/CashMovement');
+require('./models/Stage');
+require('./models/Section');
+require('./models/Subject');
+require('./models/Book');
+require('./models/BookDelivery');
+require('./models/Job');
+require('./models/Employee');
+require('./models/Group');
+require('./models/ScheduleSlot');
 
 const authRoutes = require('./routes/auth');
 const usersRoutes = require('./routes/users');
@@ -20,6 +29,11 @@ const rolesRoutes = require('./routes/roles');
 const cashMovementsRoutes = require('./routes/cashMovements');
 const setupRoutes = require('./routes/setup');
 const dashboardRoutes = require('./routes/dashboard');
+const lookupsRoutes = require('./routes/lookups');
+const jobsRoutes = require('./routes/jobs');
+const teachersRoutes = require('./routes/teachers');
+const groupsRoutes = require('./routes/groups');
+const scheduleSlotsRoutes = require('./routes/scheduleSlots');
 
 // Legacy/existing scaffolding routes kept mounted for forward compatibility
 const centerRoutes = require('./routes/center');
@@ -61,9 +75,18 @@ app.use('/api/dashboard', dashboardRoutes);
 // M1: Setup (Company Data, Halls, Hall Bookings)
 app.use('/api/setup', setupRoutes);
 
+// M2: Curriculum & Books + Cascading Lookups
+app.use('/api/academic', academicRoutes);
+app.use('/api/lookups', lookupsRoutes);
+
+// M3: Teachers, Jobs, Groups & Schedule Slots
+app.use('/api/jobs', jobsRoutes);
+app.use('/api/teachers', teachersRoutes);
+app.use('/api/groups', groupsRoutes);
+app.use('/api/schedule-slots', scheduleSlotsRoutes);
+
 // Existing scaffolding routes
 app.use('/api/center', centerRoutes);
-app.use('/api/academic', academicRoutes);
 app.use('/api/operations', operationsRoutes);
 app.use('/api/students', studentsRoutes);
 app.use('/api/attendance', attendanceRoutes);
