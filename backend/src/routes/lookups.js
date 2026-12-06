@@ -9,8 +9,8 @@ const Hall = require('../models/Hall');
 const Job = require('../models/Job');
 const Employee = require('../models/Employee');
 const Group = require('../models/Group');
-const Safe = require('../models/Safe');
 const Student = require('../models/Student');
+const { computeSafeBalances } = require('../services/cashLedger.service');
 
 const { authenticate } = require('../middleware/auth');
 const { sendSuccess } = require('../utils/apiResponse');
@@ -107,7 +107,7 @@ router.get('/groups', async (req, res, next) => {
 // GET /api/lookups/safes
 router.get('/safes', async (req, res, next) => {
   try {
-    const items = await Safe.find({ isActive: true }).sort({ isDefault: -1, name: 1 }).select('name balance').lean();
+    const items = await computeSafeBalances(req.branchId);
     return sendSuccess(res, { data: items, message: 'تم جلب الخزائن', total: items.length });
   } catch (err) {
     next(err);
@@ -117,7 +117,10 @@ router.get('/safes', async (req, res, next) => {
 // GET /api/lookups/students
 router.get('/students', async (req, res, next) => {
   try {
-    const items = await Student.find({ isActive: true }).sort({ name: 1 }).select('name barcode phone').lean();
+    const items = await Student.find({ branchId: req.branchId, accountStatus: 'active' })
+      .sort({ name: 1 })
+      .select('name barcode phone1 payType paidPart groupIds')
+      .lean();
     return sendSuccess(res, { data: items, message: 'تم جلب الطلاب', total: items.length });
   } catch (err) {
     next(err);

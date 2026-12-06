@@ -388,9 +388,9 @@ export class ShellComponent implements OnInit {
     M1: true,
     M2: true,
     M3: true,
-    M4: false,
+    M4: true,
     M5: false,
-    M6: false,
+    M6: true,
     M7: false,
     M8: false,
     M9: false
@@ -428,30 +428,28 @@ export class ShellComponent implements OnInit {
     },
     {
       code: 'M4',
-      title: 'شؤون الطلاب',
+      title: 'الطلاب والحضور',
       items: [
-        { label: 'سجل الطلاب', route: '/students', icon: 'bi-people', permission: 'students.view' }
+        { label: 'سجل الطلاب', route: '/students', icon: 'bi-people', permission: 'students.view', exact: true },
+        { label: 'كروت الباركود', route: '/students/cards', icon: 'bi-upc', permission: 'students.view' },
+        { label: 'الحضور بالباركود', route: '/attendance', icon: 'bi-upc-scan', permission: 'attendance.view' }
       ]
     },
     {
       code: 'M5',
-      title: 'الحضور والغياب',
-      items: [
-        { label: 'تسجيل الحضور', route: '/attendance', icon: 'bi-qr-code-scan', permission: 'attendance.view' }
-      ]
-    },
-    {
-      code: 'M6',
       title: 'الامتحانات والدرجات',
       items: [
         { label: 'الامتحانات والدرجات', route: '/academic', icon: 'bi-journal-check', permission: 'exams.view', badge: 'قريباً' }
       ]
     },
     {
-      code: 'M7',
-      title: 'المالية والخزينة',
+      code: 'M6',
+      title: 'المالية والخزائن',
       items: [
-        { label: 'الخزائن والحركات المالية', route: '/finance', icon: 'bi-cash-coin', permission: 'finance.view' }
+        { label: 'الخزائن والتحويلات', route: '/finance/safes', icon: 'bi-safe2', permission: 'finance.view' },
+        { label: 'تحصيل مصروفات المجموعات', route: '/finance/fees', icon: 'bi-cash-coin', permission: 'finance.view' },
+        { label: 'الأقساط والمرتجعات', route: '/finance/installments', icon: 'bi-arrow-left-right', permission: 'finance.view' },
+        { label: 'المصروفات والإيرادات', route: '/finance/expenses', icon: 'bi-receipt', permission: 'finance.view' }
       ]
     },
     {

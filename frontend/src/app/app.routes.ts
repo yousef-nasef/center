@@ -13,12 +13,16 @@ import { TeachersListComponent } from './pages/teachers/teachers-list/teachers-l
 import { GroupsListComponent } from './pages/teachers/groups-list/groups-list.component';
 import { ScheduleComponent } from './pages/teachers/schedule/schedule.component';
 import { TeacherDuesComponent } from './pages/teachers/teacher-dues/teacher-dues.component';
+import { StudentsListComponent } from './pages/students/students-list/students-list.component';
+import { BarcodeCardsComponent } from './pages/students/barcode-cards/barcode-cards.component';
+import { BarcodeScannerComponent } from './pages/attendance/barcode-scanner/barcode-scanner.component';
+import { SafesTransfersComponent } from './pages/finance/safes-transfers/safes-transfers.component';
+import { CourseFeesComponent } from './pages/finance/course-fees/course-fees.component';
+import { InstallmentsReturnsComponent } from './pages/finance/installments-returns/installments-returns.component';
+import { ExpensesIncomesComponent } from './pages/finance/expenses-incomes/expenses-incomes.component';
 import { CenterComponent } from './pages/center/center.component';
 import { AcademicComponent } from './pages/academic/academic.component';
 import { TeachersGroupsComponent } from './pages/teachers-groups/teachers-groups.component';
-import { StudentsComponent } from './pages/students/students.component';
-import { AttendanceComponent } from './pages/attendance/attendance.component';
-import { FinanceComponent } from './pages/finance/finance.component';
 import { authGuard, guestGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
@@ -91,13 +95,48 @@ export const routes: Routes = [
         component: TeacherDuesComponent,
         data: { permission: ['teachers.view', 'finance.view'] }
       },
-      // Existing scaffolding routes
+      // M4: Students & Attendance
+      {
+        path: 'students',
+        component: StudentsListComponent,
+        data: { permission: 'students.view' }
+      },
+      {
+        path: 'students/cards',
+        component: BarcodeCardsComponent,
+        data: { permission: 'students.view' }
+      },
+      {
+        path: 'attendance',
+        component: BarcodeScannerComponent,
+        data: { permission: 'attendance.view' }
+      },
+      // M6: Finance & Safes
+      {
+        path: 'finance/safes',
+        component: SafesTransfersComponent,
+        data: { permission: 'finance.view' }
+      },
+      {
+        path: 'finance/fees',
+        component: CourseFeesComponent,
+        data: { permission: 'finance.view' }
+      },
+      {
+        path: 'finance/installments',
+        component: InstallmentsReturnsComponent,
+        data: { permission: 'finance.view' }
+      },
+      {
+        path: 'finance/expenses',
+        component: ExpensesIncomesComponent,
+        data: { permission: 'finance.view' }
+      },
+      { path: 'finance', redirectTo: 'finance/safes', pathMatch: 'full' },
+      // Legacy scaffolding routes
       { path: 'center', component: CenterComponent },
       { path: 'academic', component: AcademicComponent },
-      { path: 'teachers-groups', component: TeachersGroupsComponent },
-      { path: 'students', component: StudentsComponent },
-      { path: 'attendance', component: AttendanceComponent },
-      { path: 'finance', component: FinanceComponent }
+      { path: 'teachers-groups', component: TeachersGroupsComponent }
     ]
   },
   { path: '**', redirectTo: '' }

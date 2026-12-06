@@ -1,10 +1,40 @@
+const mongoose = require('mongoose');
 const CashMovement = require('../models/CashMovement');
-const Safe = require('../models/Safe');
+const Cash = require('../models/Cash');
+
+/**
+ * Runs an async callback inside a MongoDB transaction session.
+ * Gracefully falls back on standalone MongoDB instances without replica set.
+ */
+async function runInTransaction(workFn) {
+  let session = null;
+  try {
+    let result;
+    try {
+      session = await mongoose.startSession();
+      await session.withTransaction(async () => {
+        result = await workFn(session);
+      });
+      return result;
+    } catch (txErr) {
+      const isNoReplicaSet =
+        txErr?.code === 20 ||
+        /Transaction numbers are only allowed on a replica set/i.test(txErr?.message || '');
+      if (isNoReplicaSet) {
+        return await workFn(null);
+      }
+      throw txErr;
+    }
+  } finally {
+    if (session) {
+      await session.endSession();
+    }
+  }
+}
 
 /**
  * Single Source of Truth Cash Ledger Service.
- * Records every financial inflow/outflow and optionally updates the linked Safe balance
- * inside the same MongoDB transaction session when provided.
+ * Records every financial inflow/outflow inside the provided MongoDB transaction session.
  */
 async function recordCashMovement(payload, session = null) {
   const {
@@ -56,25 +86,104 @@ async function recordCashMovement(payload, session = null) {
     createdBy: createdBy || null
   };
 
-  let movement;
   if (session) {
     const created = await CashMovement.create([doc], { session });
-    movement = created[0];
-  } else {
-    movement = await CashMovement.create(doc);
+    return created[0];
+  }
+  return CashMovement.create(doc);
+}
+
+/**
+ * Computes totalIn, totalOut, and currentBalance for all Safes in a branch
+ * directly from Cash.openingBalance + CashMovement aggregations.
+ */
+async function computeSafeBalances(branchId, cashIds = null) {
+  const cashFilter = { branchId };
+  if (Array.isArray(cashIds) && cashIds.length > 0) {
+    cashFilter._id = { $in: cashIds };
   }
 
-  if (cashId) {
-    const delta = direction === 'in' ? numericAmount : -numericAmount;
-    const options = session ? { session } : {};
-    await Safe.findByIdAndUpdate(cashId, { $inc: { balance: delta } }, options);
+  const safes = await Cash.find(cashFilter).sort({ createdAt: 1 }).lean();
+  if (safes.length === 0) return [];
+
+  const ids = safes.map((s) => s._id);
+  const agg = await CashMovement.aggregate([
+    {
+      $match: {
+        branchId: new mongoose.Types.ObjectId(branchId),
+        cashId: { $in: ids }
+      }
+    },
+    {
+      $group: {
+        _id: { cashId: '$cashId', direction: '$direction' },
+        total: { $sum: '$amount' }
+      }
+    }
+  ]);
+
+  const totalsMap = new Map();
+  for (const row of agg) {
+    const key = String(row._id.cashId);
+    const entry = totalsMap.get(key) || { totalIn: 0, totalOut: 0 };
+    if (row._id.direction === 'in') entry.totalIn = row.total;
+    if (row._id.direction === 'out') entry.totalOut = row.total;
+    totalsMap.set(key, entry);
   }
 
-  return movement;
+  return safes.map((s) => {
+    const t = totalsMap.get(String(s._id)) || { totalIn: 0, totalOut: 0 };
+    const opening = Number(s.openingBalance) || 0;
+    const currentBalance = Number((opening + t.totalIn - t.totalOut).toFixed(2));
+    return {
+      ...s,
+      totalIn: Number(t.totalIn.toFixed(2)),
+      totalOut: Number(t.totalOut.toFixed(2)),
+      currentBalance
+    };
+  });
+}
+
+async function getSafeBalance(cashId, branchId, session = null) {
+  const opts = session ? { session } : {};
+  const safe = await Cash.findOne({ _id: cashId, branchId }, null, opts).lean();
+  if (!safe) {
+    const err = new Error('الخزينة غير موجودة');
+    err.status = 404;
+    throw err;
+  }
+
+  const aggQuery = CashMovement.aggregate([
+    {
+      $match: {
+        branchId: new mongoose.Types.ObjectId(branchId),
+        cashId: new mongoose.Types.ObjectId(cashId)
+      }
+    },
+    {
+      $group: {
+        _id: '$direction',
+        total: { $sum: '$amount' }
+      }
+    }
+  ]);
+  if (session) aggQuery.session(session);
+  const rows = await aggQuery;
+
+  let totalIn = 0;
+  let totalOut = 0;
+  for (const r of rows) {
+    if (r._id === 'in') totalIn = r.total;
+    if (r._id === 'out') totalOut = r.total;
+  }
+
+  const currentBalance = Number(((Number(safe.openingBalance) || 0) + totalIn - totalOut).toFixed(2));
+  return { ...safe, totalIn, totalOut, currentBalance };
 }
 
 /**
  * Computes today's income and expenses from CashMovement for a given branch.
+ * Excludes internal transfers so dashboard reflects real income/expenses.
  */
 async function getDailyCashSummary(branchId, targetDate = new Date()) {
   const start = new Date(targetDate);
@@ -83,10 +192,11 @@ async function getDailyCashSummary(branchId, targetDate = new Date()) {
   end.setHours(23, 59, 59, 999);
 
   const match = {
-    date: { $gte: start, $lte: end }
+    date: { $gte: start, $lte: end },
+    sourceType: { $ne: 'CashTransfer' }
   };
   if (branchId) {
-    match.branchId = branchId;
+    match.branchId = new mongoose.Types.ObjectId(branchId);
   }
 
   const rows = await CashMovement.aggregate([
@@ -113,6 +223,9 @@ async function getDailyCashSummary(branchId, targetDate = new Date()) {
 }
 
 module.exports = {
+  runInTransaction,
   recordCashMovement,
+  computeSafeBalances,
+  getSafeBalance,
   getDailyCashSummary
 };

@@ -272,11 +272,35 @@ export class DashboardComponent implements OnInit {
     },
     {
       title: 'سجل الطلاب',
-      subtitle: 'إضافة ومتابعة الطلاب',
+      subtitle: 'إضافة واستيراد الطلاب والباركود',
       icon: 'bi-people',
       route: '/students',
       colorClass: 'bg-warning-subtle text-warning-emphasis',
       permission: 'students.view'
+    },
+    {
+      title: 'الحضور بالباركود',
+      subtitle: 'مسح سريع وكشف حضور حي',
+      icon: 'bi-upc-scan',
+      route: '/attendance',
+      colorClass: 'bg-info-subtle text-info-emphasis',
+      permission: 'attendance.view'
+    },
+    {
+      title: 'تحصيل المصروفات',
+      subtitle: 'شهري وبالحصة وإيصالات 80mm',
+      icon: 'bi-cash-coin',
+      route: '/finance/fees',
+      colorClass: 'bg-success-subtle text-success',
+      permission: 'finance.view'
+    },
+    {
+      title: 'الخزائن والتحويلات',
+      subtitle: 'أرصدة حية وتحويلات مالية',
+      icon: 'bi-safe2',
+      route: '/finance/safes',
+      colorClass: 'bg-primary-subtle text-primary',
+      permission: 'finance.view'
     },
     {
       title: 'المدرسون والمجموعات',

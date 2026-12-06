@@ -11,7 +11,7 @@ const Student = require('../models/Student');
 const Safe = require('../models/Safe');
 const Group = require('../models/Group');
 
-const { recordCashMovement } = require('../services/cashLedger.service');
+const { recordCashMovement, computeSafeBalances } = require('../services/cashLedger.service');
 const { authenticate, requirePermission } = require('../middleware/auth');
 const { sendSuccess, sendError, parsePagination, escapeRegex } = require('../utils/apiResponse');
 
@@ -391,8 +391,8 @@ router.get('/book-deliveries/lookups', requirePermission('academic.view'), async
   try {
     const [books, students, safes] = await Promise.all([
       Book.find({ branchId: req.branchId }).sort({ name: 1 }).lean(),
-      Student.find({ isActive: true }).sort({ name: 1 }).select('name phone barcode').lean(),
-      Safe.find({ isActive: true }).sort({ isDefault: -1, name: 1 }).select('name balance').lean()
+      Student.find({ branchId: req.branchId, accountStatus: 'active' }).sort({ name: 1 }).select('name phone1 barcode').lean(),
+      computeSafeBalances(req.branchId)
     ]);
 
     return sendSuccess(res, {

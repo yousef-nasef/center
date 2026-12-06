@@ -11,7 +11,7 @@ const Employee = require('../models/Employee');
 const Group = require('../models/Group');
 const Student = require('../models/Student');
 const Attendance = require('../models/Attendance');
-const { getDailyCashSummary } = require('../services/cashLedger.service');
+const { getDailyCashSummary, computeSafeBalances } = require('../services/cashLedger.service');
 const { authenticate } = require('../middleware/auth');
 const { sendSuccess } = require('../utils/apiResponse');
 
@@ -20,10 +20,7 @@ router.use(authenticate);
 // GET /api/dashboard/summary
 router.get('/summary', async (req, res, next) => {
   try {
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
-    const endOfToday = new Date();
-    endOfToday.setHours(23, 59, 59, 999);
+    const todayIso = new Date().toISOString().slice(0, 10);
 
     const [
       company,
@@ -42,18 +39,18 @@ router.get('/summary', async (req, res, next) => {
       CompanyData.findOne({ branchId: req.branchId }).lean(),
       Hall.countDocuments({ branchId: req.branchId }),
       HallBooking.countDocuments({ branchId: req.branchId }),
-      Safe.find({ isActive: true }).lean(),
+      computeSafeBalances(req.branchId),
       Stage.countDocuments({ branchId: req.branchId }),
       Section.countDocuments({ branchId: req.branchId }),
       Subject.countDocuments({ branchId: req.branchId }),
       Employee.countDocuments({ branchId: req.branchId, isTeacher: true }),
       Group.countDocuments({ branchId: req.branchId }),
-      Student.countDocuments({ isActive: true }),
-      Attendance.countDocuments({ date: { $gte: startOfToday, $lte: endOfToday } }),
+      Student.countDocuments({ branchId: req.branchId, accountStatus: 'active' }),
+      Attendance.countDocuments({ branchId: req.branchId, sessionDate: todayIso }),
       getDailyCashSummary(req.branchId)
     ]);
 
-    const totalSafeBalance = safes.reduce((sum, s) => sum + (Number(s.balance) || 0), 0);
+    const totalSafeBalance = safes.reduce((sum, s) => sum + (Number(s.currentBalance) || 0), 0);
 
     const roadmap = [
       {

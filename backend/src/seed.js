@@ -14,6 +14,9 @@ const Stage = require('./models/Stage');
 const Section = require('./models/Section');
 const Subject = require('./models/Subject');
 const Job = require('./models/Job');
+const Cash = require('./models/Cash');
+const ExpenseType = require('./models/ExpenseType');
+const IncomeType = require('./models/IncomeType');
 
 async function seed() {
   await connectDB();
@@ -171,6 +174,36 @@ async function seed() {
       { name: 'الفيزياء', branchId: branch._id, createdBy: adminUser._id }
     ]);
     console.log('Created sample subjects');
+  }
+
+  // 9. Default Cash Safe, ExpenseTypes & IncomeTypes for M6 (if none exist)
+  if ((await Cash.countDocuments({ branchId: branch._id })) === 0) {
+    await Cash.create({
+      name: 'الخزينة الرئيسية',
+      keeperName: 'الإدارة',
+      keeperPhone: '01000000000',
+      openingBalance: 0,
+      branchId: branch._id,
+      createdBy: adminUser._id
+    });
+    console.log('Created default Cash safe');
+  }
+
+  if ((await ExpenseType.countDocuments({ branchId: branch._id })) === 0) {
+    await ExpenseType.insertMany([
+      { name: 'إيجار ومرافق', branchId: branch._id, createdBy: adminUser._id },
+      { name: 'طباعة وتصوير', branchId: branch._id, createdBy: adminUser._id },
+      { name: 'ضيافة ونظافة', branchId: branch._id, createdBy: adminUser._id }
+    ]);
+    console.log('Created default expense types');
+  }
+
+  if ((await IncomeType.countDocuments({ branchId: branch._id })) === 0) {
+    await IncomeType.insertMany([
+      { name: 'إيجار قاعات خارجي', branchId: branch._id, createdBy: adminUser._id },
+      { name: 'إيرادات متنوعة', branchId: branch._id, createdBy: adminUser._id }
+    ]);
+    console.log('Created default income types');
   }
 
   console.log('Seed completed successfully.');

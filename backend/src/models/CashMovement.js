@@ -4,7 +4,7 @@ const baseSchemaPlugin = require('./plugins/baseSchema');
 const cashMovementSchema = new mongoose.Schema({
   cashId: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'Safe',
+    ref: 'Cash',
     default: null,
     index: true
   },

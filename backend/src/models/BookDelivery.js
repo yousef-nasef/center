@@ -19,7 +19,7 @@ const bookDeliverySchema = new mongoose.Schema({
   remaining: { type: Number, required: true, min: 0 },
   cashId: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'Safe',
+    ref: 'Cash',
     required: true,
     index: true
   },

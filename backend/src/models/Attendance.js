@@ -1,22 +1,38 @@
 const mongoose = require('mongoose');
+const baseSchemaPlugin = require('./plugins/baseSchema');
 
-const attendanceSchema = new mongoose.Schema(
-  {
-    student: { type: mongoose.Schema.Types.ObjectId, ref: 'Student', required: true },
-    group: { type: mongoose.Schema.Types.ObjectId, ref: 'Group', required: true },
-    date: { type: Date, required: true, default: Date.now },
-    status: {
-      type: String,
-      enum: ['present', 'absent', 'late', 'excused'],
-      default: 'present'
-    },
-    scannedBarcode: { type: String, trim: true },
-    feePaid: { type: Number, default: 0 },
-    notes: { type: String, trim: true, default: '' }
+const attendanceSchema = new mongoose.Schema({
+  studentId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Student',
+    required: true,
+    index: true
   },
-  { timestamps: true }
-);
+  groupId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Group',
+    required: true,
+    index: true
+  },
+  sessionDate: {
+    type: String,
+    required: true,
+    trim: true,
+    match: [/^\d{4}-\d{2}-\d{2}$/, 'صيغة تاريخ الحصة يجب أن تكون YYYY-MM-DD'],
+    index: true
+  },
+  time: { type: String, trim: true, default: '' },
+  status: {
+    type: String,
+    enum: ['present'],
+    default: 'present'
+  }
+});
 
-attendanceSchema.index({ student: 1, group: 1, date: -1 });
+attendanceSchema.plugin(baseSchemaPlugin);
+attendanceSchema.index(
+  { branchId: 1, studentId: 1, groupId: 1, sessionDate: 1 },
+  { unique: true }
+);
 
 module.exports = mongoose.model('Attendance', attendanceSchema);

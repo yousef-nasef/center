@@ -22,6 +22,17 @@ require('./models/Job');
 require('./models/Employee');
 require('./models/Group');
 require('./models/ScheduleSlot');
+require('./models/Student');
+require('./models/Attendance');
+require('./models/Cash');
+require('./models/CashTransfer');
+require('./models/FeePayment');
+require('./models/Installment');
+require('./models/Return');
+require('./models/ExpenseType');
+require('./models/Expense');
+require('./models/IncomeType');
+require('./models/Income');
 
 const authRoutes = require('./routes/auth');
 const usersRoutes = require('./routes/users');
@@ -34,6 +45,7 @@ const jobsRoutes = require('./routes/jobs');
 const teachersRoutes = require('./routes/teachers');
 const groupsRoutes = require('./routes/groups');
 const scheduleSlotsRoutes = require('./routes/scheduleSlots');
+const financeRoutes = require('./routes/finance');
 
 // Legacy/existing scaffolding routes kept mounted for forward compatibility
 const centerRoutes = require('./routes/center');
@@ -85,11 +97,16 @@ app.use('/api/teachers', teachersRoutes);
 app.use('/api/groups', groupsRoutes);
 app.use('/api/schedule-slots', scheduleSlotsRoutes);
 
+// M4: Students & Attendance
+app.use('/api/students', studentsRoutes);
+app.use('/api/attendance', attendanceRoutes);
+
+// M6: Finance & Safes
+app.use('/api/finance', financeRoutes);
+
 // Existing scaffolding routes
 app.use('/api/center', centerRoutes);
 app.use('/api/operations', operationsRoutes);
-app.use('/api/students', studentsRoutes);
-app.use('/api/attendance', attendanceRoutes);
 app.use('/api/transactions', transactionsRoutes);
 
 // 404 handler for unknown API routes
