@@ -1,9 +1,14 @@
-require('dotenv').config();
 const path = require('path');
+const fs = require('fs');
+require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 const express = require('express');
 const cors = require('cors');
 const connectDB = require('./config/db');
 const { sendError } = require('./utils/apiResponse');
+
+// Ensure uploads directory exists on fresh cloud containers
+const uploadsRootDir = path.join(__dirname, '..', 'uploads');
+fs.mkdirSync(path.join(uploadsRootDir, 'logos'), { recursive: true });
 
 // Register all Mongoose models at startup before routes run
 require('./models/Branch');
@@ -72,16 +77,31 @@ const transactionsRoutes = require('./routes/transactions');
 
 const app = express();
 
+const allowedOrigins = (process.env.CLIENT_URL || '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+
 app.use(
-  cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:4200'
+  cors((req, callback) => {
+    const origin = req.header('Origin');
+    if (!origin) return callback(null, { origin: true });
+    const host = req.header('Host');
+    const isSameOrigin =
+      Boolean(host) && (origin === `https://${host}` || origin === `http://${host}`);
+    const isAllowed =
+      isSameOrigin ||
+      allowedOrigins.includes(origin) ||
+      (process.env.RENDER_EXTERNAL_URL && origin === process.env.RENDER_EXTERNAL_URL) ||
+      (process.env.NODE_ENV !== 'production' && origin === 'http://localhost:4200');
+    return callback(null, { origin: isAllowed, credentials: true });
   })
 );
 app.use(express.json({ limit: '20mb' }));
 app.use(express.urlencoded({ extended: true }));
 
 // Static serving for uploaded logos and assets
-app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
+app.use('/uploads', express.static(uploadsRootDir));
 
 app.get('/api/health', (req, res) => {
   res.json({
@@ -146,6 +166,25 @@ app.use('/api/transactions', transactionsRoutes);
 app.use('/api', (req, res) => {
   return sendError(res, 'المسار المطلوب غير موجود', 404);
 });
+
+// Unified production serving: serve built Angular RTL app when dist exists
+const distBaseDir = path.join(__dirname, '..', '..', 'frontend', 'dist', 'educational-center-frontend');
+const distBrowserDir = path.join(distBaseDir, 'browser');
+const frontendDistDir = fs.existsSync(path.join(distBrowserDir, 'index.html'))
+  ? distBrowserDir
+  : fs.existsSync(path.join(distBaseDir, 'index.html'))
+  ? distBaseDir
+  : null;
+
+if (frontendDistDir) {
+  app.use(express.static(frontendDistDir));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api') || req.path.startsWith('/uploads')) {
+      return next();
+    }
+    return res.sendFile(path.join(frontendDistDir, 'index.html'));
+  });
+}
 
 // Centralized error handler
 app.use((err, req, res, next) => {
