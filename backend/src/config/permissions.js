@@ -59,10 +59,15 @@ const PERMISSIONS = [
   { key: 'exams.view', label: 'عرض الامتحانات والدرجات', module: 'M9' },
   { key: 'exams.manage', label: 'إدارة الامتحانات والدرجات', module: 'M9' },
 
-  // Communications & Reports
-  { key: 'notifications.view', label: 'عرض الإشعارات والرسائل', module: 'M10' },
-  { key: 'notifications.manage', label: 'إرسال الإشعارات والرسائل', module: 'M10' },
-  { key: 'reports.view', label: 'عرض التقارير والإحصائيات', module: 'M10' }
+  // M5 - WhatsApp & Notifications
+  { key: 'notifications.view', label: 'عرض الواتساب وسجل الرسائل', module: 'M5' },
+  { key: 'notifications.manage', label: 'إدارة ربط الواتساب وإرسال الرسائل', module: 'M5' },
+
+  // M10 - Reports
+  { key: 'reports.view', label: 'عرض التقارير والإحصائيات', module: 'M10' },
+
+  // M11 - Admin & Backup
+  { key: 'admin.backup', label: 'النسخ الاحتياطي واستعادة البيانات', module: 'M11' }
 ];
 
 const ALL_PERMISSION_KEYS = PERMISSIONS.map((p) => p.key);

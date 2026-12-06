@@ -29,6 +29,13 @@ import { SalariesComponent } from './pages/staff/salaries/salaries.component';
 import { ExamsListComponent } from './pages/exams/exams-list/exams-list.component';
 import { GradeEntryComponent } from './pages/exams/grade-entry/grade-entry.component';
 import { StudentChartComponent } from './pages/exams/student-chart/student-chart.component';
+import { WhatsappConnectionComponent } from './pages/whatsapp/whatsapp-connection/whatsapp-connection.component';
+import { WhatsappBulkComponent } from './pages/whatsapp/whatsapp-bulk/whatsapp-bulk.component';
+import { ReportsHubComponent } from './pages/reports/reports-hub/reports-hub.component';
+import { ReportViewerComponent } from './pages/reports/report-viewer/report-viewer.component';
+import { UsersManagementComponent } from './pages/admin/users-management/users-management.component';
+import { RolesPermissionsComponent } from './pages/admin/roles-permissions/roles-permissions.component';
+import { BackupRestoreComponent } from './pages/admin/backup-restore/backup-restore.component';
 import { CenterComponent } from './pages/center/center.component';
 import { AcademicComponent } from './pages/academic/academic.component';
 import { TeachersGroupsComponent } from './pages/teachers-groups/teachers-groups.component';
@@ -193,6 +200,46 @@ export const routes: Routes = [
         data: { permission: 'exams.view' }
       },
       { path: 'exams', redirectTo: 'exams/list', pathMatch: 'full' },
+      // M5: WhatsApp
+      {
+        path: 'whatsapp/connection',
+        component: WhatsappConnectionComponent,
+        data: { permission: 'notifications.view' }
+      },
+      {
+        path: 'whatsapp/bulk',
+        component: WhatsappBulkComponent,
+        data: { permission: 'notifications.manage' }
+      },
+      { path: 'whatsapp', redirectTo: 'whatsapp/connection', pathMatch: 'full' },
+      // M10: Reports
+      {
+        path: 'reports',
+        component: ReportsHubComponent,
+        data: { permission: ['reports.view', 'finance.view'] }
+      },
+      {
+        path: 'reports/:key',
+        component: ReportViewerComponent,
+        data: { permission: ['reports.view', 'finance.view'] }
+      },
+      // M11: Admin, Users/Roles & Backup
+      {
+        path: 'admin/users',
+        component: UsersManagementComponent,
+        data: { permission: 'users.view' }
+      },
+      {
+        path: 'admin/roles',
+        component: RolesPermissionsComponent,
+        data: { permission: 'roles.view' }
+      },
+      {
+        path: 'admin/backup',
+        component: BackupRestoreComponent,
+        data: { permission: 'admin.backup' }
+      },
+      { path: 'admin', redirectTo: 'admin/users', pathMatch: 'full' },
       // Legacy scaffolding routes
       { path: 'center', component: CenterComponent },
       { path: 'academic', component: AcademicComponent },

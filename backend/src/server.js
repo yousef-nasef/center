@@ -40,6 +40,8 @@ require('./models/EmployeeAttendance');
 require('./models/SalaryPayment');
 require('./models/Exam');
 require('./models/Grade');
+require('./models/WaSession');
+require('./models/MessageLog');
 
 const authRoutes = require('./routes/auth');
 const usersRoutes = require('./routes/users');
@@ -56,6 +58,9 @@ const financeRoutes = require('./routes/finance');
 const assetsRoutes = require('./routes/assets');
 const staffRoutes = require('./routes/staff');
 const examsRoutes = require('./routes/exams');
+const whatsappRoutes = require('./routes/whatsapp');
+const reportsRoutes = require('./routes/reports');
+const adminRoutes = require('./routes/admin');
 
 // Legacy/existing scaffolding routes kept mounted for forward compatibility
 const centerRoutes = require('./routes/center');
@@ -72,7 +77,7 @@ app.use(
     origin: process.env.CLIENT_URL || 'http://localhost:4200'
   })
 );
-app.use(express.json({ limit: '5mb' }));
+app.use(express.json({ limit: '20mb' }));
 app.use(express.urlencoded({ extended: true }));
 
 // Static serving for uploaded logos and assets
@@ -122,6 +127,15 @@ app.use('/api/staff', staffRoutes);
 
 // M9: Exams & Grades
 app.use('/api/exams', examsRoutes);
+
+// M5: WhatsApp
+app.use('/api/whatsapp', whatsappRoutes);
+
+// M10: Reports
+app.use('/api/reports', reportsRoutes);
+
+// M11: Admin & Backup
+app.use('/api/admin', adminRoutes);
 
 // Existing scaffolding routes
 app.use('/api/center', centerRoutes);

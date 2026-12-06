@@ -389,10 +389,13 @@ export class ShellComponent implements OnInit {
     M2: true,
     M3: true,
     M4: true,
+    M5: true,
     M6: true,
     M7: true,
     M8: true,
-    M9: true
+    M9: true,
+    M10: true,
+    M11: true
   };
 
   readonly navGroups: NavGroup[] = [
@@ -435,6 +438,14 @@ export class ShellComponent implements OnInit {
       ]
     },
     {
+      code: 'M5',
+      title: 'الواتساب والتواصل',
+      items: [
+        { label: 'ربط الواتساب والسجل', route: '/whatsapp/connection', icon: 'bi-whatsapp', permission: 'notifications.view' },
+        { label: 'الإرسال الجماعي والدرجات', route: '/whatsapp/bulk', icon: 'bi-send', permission: 'notifications.manage' }
+      ]
+    },
+    {
       code: 'M6',
       title: 'المالية والخزائن',
       items: [
@@ -469,6 +480,24 @@ export class ShellComponent implements OnInit {
         { label: 'الامتحانات', route: '/exams/list', icon: 'bi-journal-check', permission: 'exams.view' },
         { label: 'رصد الدرجات', route: '/exams/grades', icon: 'bi-pencil-square', permission: 'exams.view' },
         { label: 'مخطط تطور الطالب', route: '/exams/chart', icon: 'bi-graph-up-arrow', permission: 'exams.view' }
+      ]
+    },
+    {
+      code: 'M10',
+      title: 'التقارير والإحصائيات',
+      items: [
+        { label: 'مركز التقارير (14 تقرير)', route: '/reports', icon: 'bi-bar-chart-line', permission: 'reports.view', exact: true },
+        { label: 'التقفيل اليومي', route: '/reports/daily-closing', icon: 'bi-calendar2-check', permission: 'reports.view' },
+        { label: 'قائمة الدخل', route: '/reports/income-statement', icon: 'bi-graph-up', permission: 'reports.view' }
+      ]
+    },
+    {
+      code: 'M11',
+      title: 'الإدارة والنسخ الاحتياطي',
+      items: [
+        { label: 'إدارة المستخدمين', route: '/admin/users', icon: 'bi-person-gear', permission: 'users.view' },
+        { label: 'الأدوار والصلاحيات', route: '/admin/roles', icon: 'bi-shield-lock', permission: 'roles.view' },
+        { label: 'النسخ الاحتياطي', route: '/admin/backup', icon: 'bi-cloud-arrow-down', permission: 'admin.backup' }
       ]
     }
   ];
