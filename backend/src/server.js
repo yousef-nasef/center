@@ -89,8 +89,10 @@ app.use(
     const host = req.header('Host');
     const isSameOrigin =
       Boolean(host) && (origin === `https://${host}` || origin === `http://${host}`);
+    const isCloudflarePages = /^https:\/\/([a-z0-9-]+\.)?pages\.dev$/i.test(origin);
     const isAllowed =
       isSameOrigin ||
+      isCloudflarePages ||
       allowedOrigins.includes(origin) ||
       (process.env.RENDER_EXTERNAL_URL && origin === process.env.RENDER_EXTERNAL_URL) ||
       (process.env.NODE_ENV !== 'production' && origin === 'http://localhost:4200');
