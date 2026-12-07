@@ -6,8 +6,10 @@ const cors = require('cors');
 const connectDB = require('./config/db');
 const { sendError } = require('./utils/apiResponse');
 
-// Ensure uploads directory exists on fresh cloud containers
-const uploadsRootDir = path.join(__dirname, '..', 'uploads');
+// Ensure uploads directory exists (use /tmp/uploads on Vercel serverless)
+const uploadsRootDir = process.env.VERCEL
+  ? path.join('/tmp', 'uploads')
+  : path.join(__dirname, '..', 'uploads');
 fs.mkdirSync(path.join(uploadsRootDir, 'logos'), { recursive: true });
 
 // Register all Mongoose models at startup before routes run
@@ -114,6 +116,16 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+// Ensure MongoDB connection is ready for all /api/* requests (cached in serverless mode)
+app.use('/api', async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
+
 // M0: Core, Auth, RBAC, Cash Ledger
 app.use('/api/auth', authRoutes);
 app.use('/api/users', usersRoutes);
@@ -206,7 +218,7 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 5000;
 
-if (require.main === module) {
+if (require.main === module && !process.env.VERCEL) {
   connectDB().then(() => {
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`CenterLogeen API running on http://0.0.0.0:${PORT}`);

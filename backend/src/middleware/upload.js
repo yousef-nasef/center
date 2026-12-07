@@ -2,7 +2,9 @@ const path = require('path');
 const fs = require('fs');
 const multer = require('multer');
 
-const uploadsDir = path.join(__dirname, '..', '..', 'uploads', 'logos');
+const uploadsDir = process.env.VERCEL
+  ? path.join('/tmp', 'uploads', 'logos')
+  : path.join(__dirname, '..', '..', 'uploads', 'logos');
 fs.mkdirSync(uploadsDir, { recursive: true });
 
 const ALLOWED_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/jpg', 'image/webp']);
