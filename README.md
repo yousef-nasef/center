@@ -1,3 +1,13 @@
+---
+title: CenterLogeen
+emoji: 🎓
+colorFrom: blue
+colorTo: indigo
+sdk: docker
+app_port: 8080
+pinned: false
+---
+
 # موقع إدارة السنتر التعليمي (MEAN Stack)
 
 تطبيق إدارة سنتر تعليمي بواجهة عربية كاملة (`RTL`) مبني على **MongoDB / Mongoose + Express / Node.js + Angular**.
