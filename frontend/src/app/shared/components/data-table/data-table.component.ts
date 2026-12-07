@@ -37,7 +37,7 @@ import { DataTableColumn, DataTableQuery } from '../../../core/models/api.models
           </div>
 
           <!-- Instant Search -->
-          <div class="input-group input-group-sm" style="min-width: 240px; max-width: 320px">
+          <div class="input-group input-group-sm" style="flex: 1 1 200px; min-width: 0; max-width: 320px">
             <span class="input-group-text bg-white border-end-0 text-muted">
               <i class="bi bi-search"></i>
             </span>

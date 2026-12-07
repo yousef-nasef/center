@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, HostListener, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/services/auth.service';
@@ -24,7 +24,16 @@ interface NavGroup {
   standalone: true,
   imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive, ModalComponent],
   template: `
-    <div class="cl-layout" [class.sidebar-collapsed]="collapsed">
+    <div
+      class="cl-layout"
+      [class.sidebar-collapsed]="collapsed"
+      [class.mobile-menu-open]="mobileMenuOpen"
+    >
+      <!-- Mobile Backdrop Overlay -->
+      @if (mobileMenuOpen) {
+        <div class="cl-mobile-backdrop no-print" (click)="closeMobileMenu()"></div>
+      }
+
       <!-- Sidebar -->
       <aside class="cl-sidebar no-print">
         <div class="cl-sidebar-header">
@@ -32,20 +41,30 @@ interface NavGroup {
             <div class="cl-logo-icon">
               <i class="bi bi-mortarboard-fill"></i>
             </div>
-            @if (!collapsed) {
+            @if (!collapsed || mobileMenuOpen) {
               <div class="text-truncate">
                 <div class="fw-bold text-white lh-sm">CenterLogeen</div>
                 <div class="small text-secondary" style="font-size: 0.72rem">إدارة السنتر التعليمي</div>
               </div>
             }
           </div>
+          <!-- Desktop collapse button -->
           <button
             type="button"
-            class="btn btn-sm btn-link text-light p-1"
+            class="btn btn-sm btn-link text-light p-1 d-none d-lg-inline-flex"
             (click)="collapsed = !collapsed"
             [title]="collapsed ? 'توسيع القائمة' : 'طي القائمة'"
           >
             <i class="bi" [ngClass]="collapsed ? 'bi-chevron-double-left' : 'bi-chevron-double-right'"></i>
+          </button>
+          <!-- Mobile close button -->
+          <button
+            type="button"
+            class="btn btn-sm btn-link text-light p-1 d-lg-none"
+            (click)="closeMobileMenu()"
+            title="إغلاق القائمة"
+          >
+            <i class="bi bi-x-lg"></i>
           </button>
         </div>
 
@@ -56,18 +75,19 @@ interface NavGroup {
             routerLinkActive="active"
             [routerLinkActiveOptions]="{ exact: true }"
             class="cl-nav-link mb-2"
-            [title]="collapsed ? 'لوحة التحكم' : ''"
+            [title]="collapsed && !mobileMenuOpen ? 'لوحة التحكم' : ''"
+            (click)="onNavClick()"
           >
             <i class="bi bi-speedometer2"></i>
-            @if (!collapsed) {
+            @if (!collapsed || mobileMenuOpen) {
               <span>لوحة التحكم</span>
             }
           </a>
 
-          <!-- Grouped Modules M1 - M9 -->
+          <!-- Grouped Modules M1 - M11 -->
           @for (group of visibleGroups; track group.code) {
             <div class="cl-nav-group">
-              @if (!collapsed) {
+              @if (!collapsed || mobileMenuOpen) {
                 <button
                   type="button"
                   class="cl-group-header"
@@ -84,7 +104,7 @@ interface NavGroup {
                 </button>
               }
 
-              @if (collapsed || openGroups[group.code]) {
+              @if ((collapsed && !mobileMenuOpen) || openGroups[group.code]) {
                 <div class="cl-group-items">
                   @for (item of group.items; track item.route) {
                     <a
@@ -92,10 +112,11 @@ interface NavGroup {
                       routerLinkActive="active"
                       [routerLinkActiveOptions]="{ exact: !!item.exact }"
                       class="cl-nav-link"
-                      [title]="collapsed ? item.label : ''"
+                      [title]="collapsed && !mobileMenuOpen ? item.label : ''"
+                      (click)="onNavClick()"
                     >
                       <i class="bi" [ngClass]="item.icon"></i>
-                      @if (!collapsed) {
+                      @if (!collapsed || mobileMenuOpen) {
                         <span class="flex-grow-1 text-truncate">{{ item.label }}</span>
                         @if (item.badge) {
                           <span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size: 0.65rem">
@@ -116,24 +137,25 @@ interface NavGroup {
       <div class="cl-main-wrapper">
         <!-- Topbar -->
         <header class="cl-topbar no-print">
-          <div class="d-flex align-items-center gap-3">
+          <div class="d-flex align-items-center gap-2 min-w-0">
             <button
               type="button"
-              class="btn btn-light btn-sm border d-lg-none"
-              (click)="collapsed = !collapsed"
+              class="btn btn-light btn-sm border d-lg-none flex-shrink-0"
+              (click)="toggleMobileMenu()"
+              aria-label="فتح القائمة"
             >
               <i class="bi bi-list fs-5"></i>
             </button>
 
-            <div class="d-flex align-items-center gap-2">
-              <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill fw-semibold">
+            <div class="d-flex align-items-center min-w-0">
+              <span class="badge bg-primary-subtle text-primary px-2 px-sm-3 py-2 rounded-pill fw-semibold text-truncate cl-branch-badge">
                 <i class="bi bi-building ms-1"></i>
                 {{ auth.branchName() }}
               </span>
             </div>
           </div>
 
-          <div class="d-flex align-items-center gap-2">
+          <div class="d-flex align-items-center gap-2 flex-shrink-0">
             <!-- Operating Guide FAQ Button -->
             <button
               type="button"
@@ -373,6 +395,58 @@ interface NavGroup {
       .cl-main-content {
         padding: 22px;
         flex: 1;
+        min-width: 0;
+        width: 100%;
+      }
+
+      .cl-mobile-backdrop {
+        display: none;
+      }
+
+      .cl-branch-badge {
+        max-width: 240px;
+      }
+
+      @media (max-width: 1023.98px) {
+        .cl-sidebar {
+          position: fixed;
+          top: 0;
+          right: 0;
+          height: 100dvh;
+          width: 270px !important;
+          min-width: 270px !important;
+          z-index: 1050;
+          transform: translateX(100%);
+          transition: transform 0.25s ease;
+          box-shadow: -8px 0 24px rgba(15, 23, 42, 0.25);
+        }
+
+        .cl-layout.mobile-menu-open .cl-sidebar {
+          transform: translateX(0);
+        }
+
+        .cl-mobile-backdrop {
+          display: block;
+          position: fixed;
+          inset: 0;
+          background: rgba(15, 23, 42, 0.5);
+          z-index: 1040;
+          backdrop-filter: blur(1px);
+        }
+
+        .cl-topbar {
+          padding: 0 12px;
+          gap: 8px;
+        }
+
+        .cl-branch-badge {
+          max-width: 145px;
+          font-size: 0.78rem;
+        }
+
+        .cl-main-content {
+          padding: 14px 12px;
+        }
       }
     `
   ]
@@ -381,6 +455,7 @@ export class ShellComponent implements OnInit {
   readonly auth = inject(AuthService);
 
   collapsed = false;
+  mobileMenuOpen = false;
   faqOpen = false;
   activeFaq = 0;
 
@@ -546,5 +621,26 @@ export class ShellComponent implements OnInit {
 
   toggleGroup(code: string): void {
     this.openGroups[code] = !this.openGroups[code];
+  }
+
+  toggleMobileMenu(): void {
+    this.mobileMenuOpen = !this.mobileMenuOpen;
+  }
+
+  closeMobileMenu(): void {
+    this.mobileMenuOpen = false;
+  }
+
+  onNavClick(): void {
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      this.mobileMenuOpen = false;
+    }
+  }
+
+  @HostListener('window:resize')
+  onWindowResize(): void {
+    if (typeof window !== 'undefined' && window.innerWidth >= 1024 && this.mobileMenuOpen) {
+      this.mobileMenuOpen = false;
+    }
   }
 }
