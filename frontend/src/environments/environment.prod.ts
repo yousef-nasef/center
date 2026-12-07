@@ -3,5 +3,5 @@ const runtimeApiUrl =
 
 export const environment = {
   production: true,
-  apiBaseUrl: (runtimeApiUrl || 'https://centerlogeen-api.onrender.com').replace(/\/+$/, '')
+  apiBaseUrl: (runtimeApiUrl || '').replace(/\/+$/, '')
 };
